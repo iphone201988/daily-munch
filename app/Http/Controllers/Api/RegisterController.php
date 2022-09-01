@@ -80,12 +80,15 @@ class RegisterController extends BaseController
                     $user->login_type       =               1;
                     $user->save();
                     $userDetail             =               User::where('id', $users['id'])->first();
-                    $emailVerifyOtp         =               random_code();
-                    $emailVerify            =               array('otp' => $emailVerifyOtp, 'name' => $userDetail->name);
-                    //check email is verified or not
                     if($userDetail->has_email_verified==0){     // send email verification to email
+                        $name               =               "Dear app user";
+                        $emailVerifyOtp     =                random_code();
+                        $otp_expiry_time    =                Carbon::now()->addMinutes(10);
+                        User::whereId($userDetail->id)->update(['email_verification_code' => $emailVerifyOtp, 'email_otp_expiry_time' => $otp_expiry_time]);
+                        $emailVerify        =               array('otp' => $emailVerifyOtp, 'name' => $name);
                         Mail::to($userDetail->email)->send(new NotifyMail($emailVerify));
                     }
+                    //check email is verified or not
                     $userDetail['token']    =               $user->createToken(env('PASSPORT_SECURITY_TOKEN'))->accessToken;
                     return $this->sendResponse($userDetail, "Login successfully.", 200);
                 }else{
@@ -203,6 +206,9 @@ class RegisterController extends BaseController
         }
     }
     #______________________________________________        E N D        ________________________________________________________ #
+
+
+
 
 
 
