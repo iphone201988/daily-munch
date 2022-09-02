@@ -12,8 +12,11 @@ use Illuminate\Support\Facades\Hash;
 use App\Http\Controllers\Api\BaseController;
 use Mail;
 use App\Mail\NotifyMail;
+use App\Mail\ResetPassword;
 use Carbon\Carbon;
 use phpDocumentor\Reflection\Types\Null_;
+use DB;
+
 
 #__________________________________________  V E R I F Y        E M A I L  _________________________________________________________#
 class VerifyEmailOtp extends BaseController
@@ -42,19 +45,18 @@ class VerifyEmailOtp extends BaseController
                         return response()->json(['status'=>200,'message'=>"Email Verified!"],200);
                     }
                         else{
-                          return response()->json(['status'=>400,'message'=>"Otp expire, please try it again!"],200);
+                          return response()->json(['status'=>400,'message'=>"Otp expire, please try it again!"],400);
                     }
                 }
             }else{      //opt expired
                 $user->email_verification_code    =      null;
                 $user->email_otp_expiry_time      =      null;
                 if($user->save()){
-                    return response()->json(['status'=>200,'message'=>"Invalid otp!"],200);
+                    return response()->json(['status'=>400,'message'=>"Invalid otp!"],400);
                 }
             }
 
-        }else{                  //resend otp
-
+        }else{                                                  //resend otp
             $name                                 =               "Dear app user";
             $emailVerifyOtp                       =                random_code();
             $otp_expiry_time                      =                Carbon::now()->addMinutes(10);
@@ -72,12 +74,78 @@ class VerifyEmailOtp extends BaseController
     #______________________________________________  V E R I F Y    E  M  A I  L  ________________________________________________#
 
 
-    #________________________________________________  F O R G O T      E M A I L  __________________________________________#
-    public function FunctionName(Type $var = null)
+    // *************************Forgot API*********************************
+
+    public function forgot_password(Request $request)
     {
-        # code...
+        try {
+            $validator                                  =               Validator::make($request->all(),['type' => 'required','email' => 'required']);
+            if ($validator->fails()) {
+                return $this->sendError(getErrorAsString($validator->errors()), [], 400);
+            } else {
+                if ($request->type == 1) {                              // To send the otp for forgot password
+                    $check                              =               User::where('email', '=', $request->email)->first();
+                    if (isset($check) && !empty($check)) {
+                        $emailVerifyOtp                 =               random_code();
+                        $otp_expiry_time                =               Carbon::now()->addMinutes(10);
+                        $emailVerify                    =               array('otp' => $emailVerifyOtp, 'name' => $check->name);
+                        $check->email_verification_code =               $emailVerifyOtp;
+                        $check->email_otp_expiry_time   =               $otp_expiry_time;
+                        $check->save();
+                        DB::table('users')->where('email', $request->email)->limit(1)->update(array('password_reset_code' => $emailVerifyOtp, 'password_otp_expiry_time' => $otp_expiry_time,'password_link_status'=>1));
+                        try{
+                            Mail::to($request->email)->send(new ResetPassword($emailVerify));
+                        }
+                        catch(Exception $e){
+                            return $this->sendError($e->getMessage(), [], 400);
+                            // Never reached
+                        }
+                        return response()->json(['status' => 200,'message' => "Password reset otp sent on registerd email!",'data' => $emailVerifyOtp]);
+                    }else {
+                        return response()->json(['status' => 400,'message' => "Email doesnt Exists!"]);
+                    }
+
+                }else if ($request->type == 2) {                        //update password when type 2 is coming
+                    $validator                                =       Validator::make($request->all(), ['password' => 'required|min:8','email' => 'required','otp']);
+                    if ($validator->fails()) {
+                        return $this->sendError(getErrorAsString($validator->errors()), [], 400);
+                    }else{
+                        $user                                  =      User::where(['email'=>$request->email])->first();
+                        $expiryTime                            =      strtotime($user['password_otp_expiry_time']);
+                        $currentTime                           =      strtotime(Carbon::now());
+                        if(isset($user->password_reset_code) && !empty($user->password_reset_code)){
+                            if($currentTime<$expiryTime ){
+                                if($user->password_reset_code==$request->otp){
+                                    //update 
+                                    $user->password             =      Hash::make($request->password);
+                                    $user->password_link_status =      1;
+                                    $user->password_reset_code  =      null;
+                                    $user->password_otp_expiry_time	=  null;
+                                    if($user->save()){
+                                        return response()->json(['status'=>200,'message'=>"Password changes successfully!"],200);
+                                    }else{
+                                        return response()->json(['status'=>400,'message'=>"Otp expire, please try it again!"],400);
+                                    }
+                                }
+                            }else{                                          //opt expired
+                                $user->password_link_status    =      null;
+                                $user->password_otp_expiry_time=      null;
+                                $user->password_reset_code     =      null;
+                                if($user->save()){
+                                    return response()->json(['status'=>400,'message'=>"Invalid otp!"],400);
+                                }
+                            }
+                        }else {
+                            return response()->json(['status'=>400,'message'=>"Please resend the otp!"],400);
+                        }
+                    }
+                }
+            }
+        } catch (Exception $e) {
+            return $this->sendError($e->getMessage(), [], 400);
+        }
     }
-    #________________________________________________  F O R G O T      E M A I L  __________________________________________#
+    //  ********************************** E N D **********************************
 
 
 
