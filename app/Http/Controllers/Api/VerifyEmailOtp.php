@@ -22,7 +22,7 @@ use DB;
 class VerifyEmailOtp extends BaseController
 {
     public function verify_otp(Request $request){
-        $validator                               =         Validator::make($request->all(),['email_verification_code'=>'required','type'=>'required|integer|between:1,2']);
+        $validator                               =         Validator::make($request->all(),['type'=>'required|integer|between:1,2']);
         if($validator->fails()){
           return $this->sendError(getErrorAsString($validator->errors()),[],400 );
         }
@@ -33,26 +33,32 @@ class VerifyEmailOtp extends BaseController
             return $this->sendError(getErrorAsString("Invalid otp."),[],400 );
         }
         if($request->type==1){                            // verify otp
-            $expiryTime                            =      strtotime($user['email_otp_expiry_time']);
-            $currentTime                           =      strtotime(Carbon::now());
-            if($currentTime<$expiryTime ){
-                if($user['email_verification_code']==$request->email_verification_code){
-                    //update 
-                    $user->has_email_verified      =      1;
-                    $user->email_verification_code =      null;
-                    $user->email_otp_expiry_time   =      null;
+            $validator                               =         Validator::make($request->all(),['email_verification_code'=>'required']);
+            if($validator->fails()){
+              return $this->sendError(getErrorAsString($validator->errors()),[],400 );
+            }else{
+
+                $expiryTime                            =      strtotime($user['email_otp_expiry_time']);
+                $currentTime                           =      strtotime(Carbon::now());
+                if($currentTime<$expiryTime ){
+                    if($user['email_verification_code']==$request->email_verification_code){
+                        //update 
+                        $user->has_email_verified      =      1;
+                        $user->email_verification_code =      null;
+                        $user->email_otp_expiry_time   =      null;
+                        if($user->save()){
+                            return response()->json(['status'=>200,'message'=>"Email Verified!"],200);
+                        }
+                            else{
+                            return response()->json(['status'=>400,'message'=>"Otp expire, please try it again!"],400);
+                        }
+                    }
+                }else{      //opt expired
+                    $user->email_verification_code    =      null;
+                    $user->email_otp_expiry_time      =      null;
                     if($user->save()){
-                        return response()->json(['status'=>200,'message'=>"Email Verified!"],200);
+                        return response()->json(['status'=>400,'message'=>"Invalid otp!"],400);
                     }
-                        else{
-                          return response()->json(['status'=>400,'message'=>"Otp expire, please try it again!"],400);
-                    }
-                }
-            }else{      //opt expired
-                $user->email_verification_code    =      null;
-                $user->email_otp_expiry_time      =      null;
-                if($user->save()){
-                    return response()->json(['status'=>400,'message'=>"Invalid otp!"],400);
                 }
             }
 
