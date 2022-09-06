@@ -24,7 +24,7 @@ use Carbon\Carbon;
 
     function random_code(){
     
-        return rand(1111, 9999);
+        return rand(111111, 999999);
     }
     
     
