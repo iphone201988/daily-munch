@@ -100,8 +100,8 @@ class VerifyEmailOtp extends BaseController
                             $emailVerifyOtp                 =               random_code();
                             $otp_expiry_time                =               Carbon::now()->addMinutes(10);
                             $emailVerify                    =               array('otp' => $emailVerifyOtp, 'name' => $user->name);
-                            $user->email_verification_code  =               $emailVerifyOtp;
-                            $user->email_otp_expiry_time    =               $otp_expiry_time;
+                            $user->password_reset_code      =               $emailVerifyOtp;
+                            $user->password_otp_expiry_time  =               $otp_expiry_time;
                             $user->save();
                             DB::table('users')->where('email', $request->email)->limit(1)->update(array('password_reset_code' => $emailVerifyOtp, 'password_otp_expiry_time' => $otp_expiry_time,'password_link_status'=>1));
                             try{
