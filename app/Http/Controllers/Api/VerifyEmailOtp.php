@@ -36,7 +36,6 @@ class VerifyEmailOtp extends BaseController
                 if($validator->fails()){
                     return $this->sendError(getErrorAsString($validator->errors()),[],400 );
                 }else{
-
                     $expiryTime                            =      strtotime($user['email_otp_expiry_time']);
                     $currentTime                           =      strtotime(Carbon::now());
                     if($currentTime<$expiryTime ){
@@ -51,6 +50,10 @@ class VerifyEmailOtp extends BaseController
                                 else{
                                 return response()->json(['status'=>400,'message'=>"Otp expire, please try it again!"],400);
                             }
+                        }else{
+                            $user->email_verification_code    =      null;
+                            $user->email_otp_expiry_time      =      null;
+                            return response()->json(['status'=>400,'message'=>"Invalid otp!"],400);
                         }
                     }else{                                       //opt expired
                         $user->email_verification_code    =      null;
