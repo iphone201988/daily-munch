@@ -111,11 +111,11 @@ class VerifyEmailOtp extends BaseController
                                 return $this->sendError($e->getMessage(), [], 400);
                                 // Never reached
                             }
-                            return response()->json(['status' => 200,'message' => "Password reset otp sent on registerd email!",'data' => $emailVerifyOtp]);
+                            // return response()->json(['status' => 200,'message' => "Password reset otp sent on registerd email!",'data' => $emailVerifyOtp]);
+                            return response()->json(['status' => 200,'message' => "Password reset otp sent on registerd email!"]);
     
 
                     }else if ($request->type == 2) {                        //Match the password verify otp
-
                         // $email                                 =         $request->email;
                         // $user                                  =         User::where('email','=',$email)->first();
                         if(empty($user['password_reset_code'])){
@@ -136,6 +136,13 @@ class VerifyEmailOtp extends BaseController
                                         else{
                                         return response()->json(['status'=>400,'message'=>"Otp expire, please try it again!"],400);
                                     }
+                                }else{                                       //opt expired
+                                    $user->password_link_status     =      null;
+                                    $user->password_reset_code      =      null;
+                                    $user->password_link_status     =      null;
+                                    if($user->save()){
+                                        return response()->json(['status'=>400,'message'=>"Invalid otp!"],400);
+                                    }
                                 }
                             }else{                                       //opt expired
                                 $user->password_link_status     =      null;
@@ -146,9 +153,6 @@ class VerifyEmailOtp extends BaseController
                                 }
                             }
                         }
-
-
-                    
                     }elseif ($request->type == 3) {
                         $validator                                =         Validator::make($request->all(), ['password' => 'required|min:8']);
                         if ($validator->fails()) {
