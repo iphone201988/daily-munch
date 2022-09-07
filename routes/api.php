@@ -4,6 +4,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\RegisterController;
 use App\Http\Controllers\Api\VerifyEmailOtp;
+use App\Http\Controllers\Api\UserController;
+use App\Mail\VerifyEmail;
 
 /*
 |--------------------------------------------------------------------------
@@ -26,12 +28,18 @@ Route::controller(RegisterController::class)->group(function () {
 });
 
 
+
+
 Route::middleware('auth:api')->controller(VerifyEmailOtp::class)->group(function () {
     Route::post('/verify_otp', 'verify_otp');
-    Route::post('/forgot_password', 'forgot_password');
 });
+Route::post('/forgot_password',[VerifyEmail::class ,'forgot_password']);
 
-
+Route::middleware('auth:api')->controller(UserController::class)->group(function () {
+    Route::post('/userLogout', 'userLogout');
+    Route::post('/deleteAccount', 'deleteAccount');
+    Route::post('/updateProfile', 'updateProfile');
+});
 // Route::controller(VerifyEmailOtp::class)->group(function () {
 //     Route::post('/verify_otp', 'verify_otp');
 //     Route::post('/forgot_password', 'forgot_password');

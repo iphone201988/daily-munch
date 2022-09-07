@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Http\Controllers\Api\BaseController;
+use Illuminate\Support\Facades\Auth;
+use App\Models\User;
+use Exception;
+use Illuminate\Support\Facades\Validator;
+class UserController extends BaseController
+{
+    //
+
+    #____________________________ L O G O U T       A P I ______________________________________#
+    public function userLogout(Request $request)
+    {
+        try {
+            if (Auth::check()) {
+                $token = Auth::user()->token();
+                $token->revoke();
+                return $this->sendResponsewithoutData('User logout successfully!', 200);
+            }
+        } catch (Exception $e) {
+            return $this->sendError($e->getMessage(), [], 400);
+        }
+    }
+    #____________________________ L O G O U T       A P I ______________________________________#
+
+    #_____________________________ D E L E T E     U S E R  ____________________________________#
+
+    public function deleteAccount(Request $request)
+    {
+        try {
+            if (Auth::check()) {
+                $myuser_id = Auth::id();
+                User::where('id', $myuser_id)->update(['is_active' => 2]);
+                //udpate is_active status
+                Auth::user()->token()->revoke();
+                return $this->sendResponsewithoutData("User Deleted Successfully!", 200);
+            } else {
+                return $this->sendError('api.something_went_wrong', [], 400);
+            }
+        } catch (Exception $e) {
+            return $this->sendError($e->getMessage(), [], 400);
+        }
+    }
+    #______________________________ D E L E T E    U S E R   ___________________________________#
+
+    #_____________________________ U P D A T E      P R O F I L E  _______________________________#
+    public function updateProfile(Request $request)
+    {
+        try {
+            $user_id                     =               Auth::id();
+            $user                        =               User::where('id', $user_id)->first();
+            if (isset($request->name) && !empty($request->name)) {
+                $user->name              =               $request->name;
+            }
+            if (isset($request->username) && !empty($request->username)) {
+                // check username is already exist or not
+                $isUsernameExist         =              User::where('username','=',$request->username)->where('id','!=',$user_id)->count();
+                if($isUsernameExist>0){
+                    return $this->sendError("Username Already Exist!", [], 400);
+                }else{
+                    $user->username      =              $request->username;
+                }
+            }
+            if (isset($request->biography) && !empty($request->biography)) {
+                $user->biography         =              $request->biography;
+            }
+            if ($request->hasFile('profile')) {
+                $validator               =               Validator::make($request->all(), [
+                    'profile' => 'required|image|mimes:jpeg,png,jpg,gif,svg']);
+                if ($validator->fails()) {
+                    return $this->sendError(getErrorAsString($validator->errors()), [], 400);
+                }
+                $image                   =               uploads($request->file('profile'), 'users/profile/');
+                $user->profile           =               $image;
+            }
+            if(isset($request->post_comment_permission) && !empty($request->post_comment_permission)){
+                $user->post_comment_permission=          $request->post_comment_permission;
+            }
+
+            if(isset($request->post_like_permission) && !empty($request->post_like_permission)){
+                $user->post_like_permission=             $request->post_like_permission;
+            }
+            if(isset($request->account_type) && !empty($request->account_type)){
+                $user->account_type       =                 $request->account_type;
+            }
+
+            if($user->save()){
+                //update profile with 1
+                User::where('id', $user_id)->update(['Is_profile_completed' =>1]);
+            }
+            $user                         =              User::where('id', $user_id)->first();
+            return $this->sendResponse($user, "Profile Updated!", 200);
+        } catch (Exception $e) {
+            return $this->sendError($e->getMessage(), [], 400);
+        }
+    }
+    #_____________________________ U P D A T E      P R O F I L E  _______________________________#
+
+    
+}

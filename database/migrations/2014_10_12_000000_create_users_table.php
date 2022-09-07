@@ -21,7 +21,7 @@ class CreateUsersTable extends Migration
             $table->string('password')->nullable();
             $table->string('phone_no')->nullable();
             $table->string('profile')->nullable();
-            $table->text('profile_bio')->nullable();
+            $table->text('biography')->nullable();
             $table->tinyInteger('has_email_verified')->default(0)->comment('0->not verified,1->verified');
             $table->timestamp('email_otp_expiry_time')->nullable();
             $table->string('email_verification_code')->nullable();

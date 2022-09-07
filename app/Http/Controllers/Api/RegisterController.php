@@ -72,25 +72,31 @@ class RegisterController extends BaseController
             if($validator->fails()) {
                 return $this->sendError(getErrorAsString($validator->errors()), [], 400);
             }else {
-                if (auth()->attempt(['email' => $request->email, 'password' => $request->password, 'is_active' => 1])) {
+                if (auth()->attempt(['email' => $request->email, 'password' => $request->password])) {
+
                     $users                  =               auth()->user();
-                    $user                   =               User::find($users['id']);
-                    $user->device_type      =               $request->device_type;
-                    $user->device_token     =               $request->device_token;
-                    $user->login_type       =               1;
-                    $user->save();
-                    $userDetail             =               User::where('id', $users['id'])->first();
-                    if($userDetail->has_email_verified==0){     // send email verification to email
-                        $name               =               "Dear app user";
-                        $emailVerifyOtp     =                random_code();
-                        $otp_expiry_time    =                Carbon::now()->addMinutes(10);
-                        User::whereId($userDetail->id)->update(['email_verification_code' => $emailVerifyOtp, 'email_otp_expiry_time' => $otp_expiry_time]);
-                        $emailVerify        =               array('otp' => $emailVerifyOtp, 'name' => $name);
-                        Mail::to($userDetail->email)->send(new NotifyMail($emailVerify));
+                    if($users->is_active==0 || $users->is_active==2 ){  //inactive or deleted
+                        return $this->sendError("User not active or deleted!", [], 400);
+                    }else{
+                        $users                  =               auth()->user();
+                        $user                   =               User::find($users['id']);
+                        $user->device_type      =               $request->device_type;
+                        $user->device_token     =               $request->device_token;
+                        $user->login_type       =               1;
+                        $user->save();
+                        $userDetail             =               User::where('id', $users['id'])->first();
+                        if($userDetail->has_email_verified==0){     // send email verification to email
+                            $name               =               "Dear app user";
+                            $emailVerifyOtp     =                random_code();
+                            $otp_expiry_time    =                Carbon::now()->addMinutes(10);
+                            User::whereId($userDetail->id)->update(['email_verification_code' => $emailVerifyOtp, 'email_otp_expiry_time' => $otp_expiry_time]);
+                            $emailVerify        =               array('otp' => $emailVerifyOtp, 'name' => $name);
+                            Mail::to($userDetail->email)->send(new NotifyMail($emailVerify));
+                        }
+                        //check email is verified or not
+                        $userDetail['token']    =               $user->createToken(env('PASSPORT_SECURITY_TOKEN'))->accessToken;
+                        return $this->sendResponse($userDetail, "Login successfully.", 200);
                     }
-                    //check email is verified or not
-                    $userDetail['token']    =               $user->createToken(env('PASSPORT_SECURITY_TOKEN'))->accessToken;
-                    return $this->sendResponse($userDetail, "Login successfully.", 200);
                 }else{
                     return $this->sendError("Email or  password is incorrect!", [], 400);
                 }
@@ -206,11 +212,5 @@ class RegisterController extends BaseController
         }
     }
     #______________________________________________        E N D        ________________________________________________________ #
-
-
-  
-
-
-
 
 }
