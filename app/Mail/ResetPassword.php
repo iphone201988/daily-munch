@@ -31,5 +31,5 @@ class ResetPassword extends Mailable
     public function build()
     {
         return $this->subject('Reset password otp.')
-        ->view('email_views.verify_email')->with(['data'=>$this->data]);    }
+        ->view('email_views.reset_password')->with(['data'=>$this->data]);    }
 }
