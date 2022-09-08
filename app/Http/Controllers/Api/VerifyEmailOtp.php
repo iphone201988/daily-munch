@@ -158,33 +158,16 @@ class VerifyEmailOtp extends BaseController
                         if ($validator->fails()) {
                             return $this->sendError(getErrorAsString($validator->errors()), [], 400);
                         }else{
-                            // $user                                  =      User::where(['email'=>$request->email])->first();
-                            $expiryTime                            =      strtotime($user['password_otp_expiry_time']);
-                            $currentTime                           =      strtotime(Carbon::now());
-                            if(isset($user->password_reset_code) && !empty($user->password_reset_code)){
-                                if($currentTime<$expiryTime ){
-                                    if($user->password_reset_code==$request->otp){
-                                        //update 
-                                        $user->password             =      Hash::make($request->password);
-                                        $user->password_link_status =      1;
-                                        $user->password_reset_code  =      null;
-                                        $user->password_otp_expiry_time	=  null;
-                                        if($user->save()){
-                                            return response()->json(['status'=>200,'message'=>"Password changes successfully!"],200);
-                                        }else{
-                                            return response()->json(['status'=>400,'message'=>"Otp expire, please try it again!"],400);
-                                        }
-                                    }
-                                }else{                                          //opt expired
-                                    $user->password_link_status    =      null;
-                                    $user->password_otp_expiry_time=      null;
-                                    $user->password_reset_code     =      null;
-                                    if($user->save()){
-                                        return response()->json(['status'=>400,'message'=>"Invalid otp!"],400);
-                                    }
-                                }
-                            }else {
-                                return response()->json(['status'=>400,'message'=>"Please resend the otp!"],400);
+                            // $user                                  =      User::where(['email'=>$request->email])->first()
+                            //update 
+                            $user->password             =      Hash::make($request->password);
+                            $user->password_link_status =      1;
+                            $user->password_reset_code  =      null;
+                            $user->password_otp_expiry_time	=  null;
+                            if($user->save()){
+                                return response()->json(['status'=>200,'message'=>"Password changes successfully!"],200);
+                            }else{
+                                return response()->json(['status'=>400,'message'=>"Password changes successfully, please resend otp!"],400);
                             }
                         }
                     }
