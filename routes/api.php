@@ -41,6 +41,7 @@ Route::middleware('auth:api')->controller(UserController::class)->group(function
     Route::post('/userLogout', 'userLogout');
     Route::post('/deleteAccount', 'deleteAccount');
     Route::post('/updateProfile', 'updateProfile');
+    Route::get('/getProfile','getProfile');
 });
 // Route::controller(VerifyEmailOtp::class)->group(function () {
 //     Route::post('/verify_otp', 'verify_otp');

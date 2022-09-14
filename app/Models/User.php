@@ -33,6 +33,13 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'email_otp_expiry_time',
+        'email_verification_code',
+        'email_verified_at',
+        'password_reset_code',
+        'password_link_status',
+        'password_otp_expiry_time',
+        'device_token'
     ];
 
     /**

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\User;
 use Exception;
 use Illuminate\Support\Facades\Validator;
+
 class UserController extends BaseController
 {
     //
@@ -59,10 +60,10 @@ class UserController extends BaseController
             }
             if (isset($request->username) && !empty($request->username)) {
                 // check username is already exist or not
-                $isUsernameExist         =              User::where('username','=',$request->username)->where('id','!=',$user_id)->count();
-                if($isUsernameExist>0){
+                $isUsernameExist         =              User::where('username', '=', $request->username)->where('id', '!=', $user_id)->count();
+                if ($isUsernameExist > 0) {
                     return $this->sendError("Username Already Exist!", [], 400);
-                }else{
+                } else {
                     $user->username      =              $request->username;
                 }
             }
@@ -71,27 +72,28 @@ class UserController extends BaseController
             }
             if ($request->hasFile('profile')) {
                 $validator               =               Validator::make($request->all(), [
-                    'profile' => 'required|image|mimes:jpeg,png,jpg,gif,svg']);
+                    'profile' => 'required|image|mimes:jpeg,png,jpg,gif,svg'
+                ]);
                 if ($validator->fails()) {
                     return $this->sendError(getErrorAsString($validator->errors()), [], 400);
                 }
                 $image                   =               uploads($request->file('profile'), 'users/profile/');
                 $user->profile           =               $image;
             }
-            if(isset($request->post_comment_permission) && !empty($request->post_comment_permission)){
-                $user->post_comment_permission=          $request->post_comment_permission;
+            if (isset($request->post_comment_permission) && !empty($request->post_comment_permission)) {
+                $user->post_comment_permission =          $request->post_comment_permission;
             }
 
-            if(isset($request->post_like_permission) && !empty($request->post_like_permission)){
-                $user->post_like_permission=             $request->post_like_permission;
+            if (isset($request->post_like_permission) && !empty($request->post_like_permission)) {
+                $user->post_like_permission =             $request->post_like_permission;
             }
-            if(isset($request->account_type) && !empty($request->account_type)){
+            if (isset($request->account_type) && !empty($request->account_type)) {
                 $user->account_type       =                 $request->account_type;
             }
 
-            if($user->save()){
+            if ($user->save()) {
                 //update profile with 1
-                User::where('id', $user_id)->update(['Is_profile_completed' =>1]);
+                User::where('id', $user_id)->update(['Is_profile_completed' => 1]);
             }
             $user                         =              User::where('id', $user_id)->first();
             return $this->sendResponse($user, "Profile Updated!", 200);
@@ -101,5 +103,23 @@ class UserController extends BaseController
     }
     #_____________________________ U P D A T E      P R O F I L E  _______________________________#
 
-    
+
+    #___________________________________  G E T     P R O F I L E  _________________________________#
+    public function getProfile(Request $request)
+    {
+        try {
+            $validator                     =                     Validator::make($request->all(), ['userid' => 'required']);
+            if ($validator->fails()) {
+                return $this->sendError(getErrorAsString($validator->errors()), [], 400);
+            } else {
+                $user                       =                   User::Where(['id' => $request->userid, 'is_active' => 1])->first();
+                return $this->sendResponse($user, "User Profile!", 200);
+            }
+        } catch (Exception $e) {
+            return $this->sendError($e->getMessage(), [], 400);
+        }
+    }
+    #___________________________________  G E T     P R O F I L E  _________________________________#
+
+
 }
