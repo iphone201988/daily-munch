@@ -16,6 +16,8 @@ class CreateFellingsTable extends Migration
         Schema::create('feelings', function (Blueprint $table) {
             $table->id();
             $table->string('name',255)->nullable();
+            $table->integer('user_id')->default(0)->comment('0:bydefault,another add by users');
+            $table->tinyInteger('is_active')->default(1)->comment('1:active,0:inactive');
             $table->timestamps();
         });
     }

@@ -15,13 +15,14 @@ class CreateFollowsTable extends Migration
     {
         Schema::create('follows', function (Blueprint $table) {
             $table->id();
-            $table->bigInteger('user_id')->comment('my id');
+            $table->bigInteger('user_id')->comment('my id')->comment('login userid');
             $table->bigInteger('followed_user_id')->comment('whose i want follow');
-            $table->bigInteger('follow_status')->comment('whose i want follow');
-            $table->timestamps();
+            $table->bigInteger('follow_status')->comment('1:follow,2:request');
             $table->timestamps();
         });
     }
+
+
 
     /**
      * Reverse the migrations.

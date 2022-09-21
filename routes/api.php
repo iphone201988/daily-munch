@@ -5,6 +5,8 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\RegisterController;
 use App\Http\Controllers\Api\VerifyEmailOtp;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\Feelings_Controller;
+use App\Http\Controllers\Api\Post_controller;
 /*
 |--------------------------------------------------------------------------
 | API Routes
@@ -42,6 +44,16 @@ Route::middleware('auth:api')->controller(UserController::class)->group(function
     Route::post('/deleteAccount', 'deleteAccount');
     Route::post('/updateProfile', 'updateProfile');
     Route::get('/getProfile','getProfile');
+});
+
+
+
+Route::middleware('auth:api')->controller(Feelings_Controller::class)->group(function(){
+    Route::get('/getFeelings','getFeelings');
+});
+
+Route::middleware('auth:api')->controller(Post_controller::class)->group(function(){
+    Route::post('/sendPost','sendPost');
 });
 // Route::controller(VerifyEmailOtp::class)->group(function () {
 //     Route::post('/verify_otp', 'verify_otp');
