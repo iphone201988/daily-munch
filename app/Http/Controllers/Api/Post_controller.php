@@ -66,7 +66,6 @@ class Post_controller extends BaseController
     #____________________________ G E T      U S E R S     P O S T   ___________________________________#
     public function getUserPost(Request $request)
     {
-        
         $validator                          =               Validator::make($request->all(),['userid'=>'required']);
         if ($validator->fails()) {
             return $this->sendError(getErrorAsString($validator->errors()), [], 400);
@@ -104,5 +103,8 @@ class Post_controller extends BaseController
         }
     }
     #___________________________________________ E N D  ________________________________________________#
+
+
+
 
 }
