@@ -54,6 +54,8 @@ Route::middleware('auth:api')->controller(Feelings_Controller::class)->group(fun
 
 Route::middleware('auth:api')->controller(Post_controller::class)->group(function(){
     Route::post('/sendPost','sendPost');
+    Route::get('/getUserPost','getUserPost');
+    
 });
 // Route::controller(VerifyEmailOtp::class)->group(function () {
 //     Route::post('/verify_otp', 'verify_otp');

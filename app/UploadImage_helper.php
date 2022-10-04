@@ -4,16 +4,18 @@
 use Illuminate\Support\Facades\Storage;
 use PhpParser\Node\Stmt\Catch_;
 
+use Illuminate\Support\Facades\File;
 
-function uploadPostMedia($request,$media_type)
+function uploadPostMedia($image,$media_type)
 {
+
+   // print_r($request);die;
     try {
 
-        $image                  =           $request->file('media');
+        // $image                  =           $request->file('media');
         //$imageName              =           time().'.'.$image->extension();  
         // $image_name             =           time().$image->getClientOriginalName();
         // $extension = $image->getClientOriginalExtension();
-       
         if ($media_type == 1) {
             $folder             =           "posts/images";
         } elseif ($media_type == 3) {                     //audio
