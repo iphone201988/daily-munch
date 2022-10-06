@@ -15,7 +15,7 @@ class Post_controller extends BaseController
 {
     //
 
-    public function sendPost(Request $request)
+    public function sendPostOLD(Request $request)
     {
         try {
             //code...
@@ -62,44 +62,119 @@ class Post_controller extends BaseController
         }
     }
 
+    public function sendPost(Request $request)
+    {
+        try {
+            //code...
+            $validator                      =               Validator::make($request->all(), ['title' => 'required', 'description' => 'required', 'feeling_before' => 'required', 'feeling_after' => 'required']);
+            if ($validator->fails()) {
+                return $this->sendError(getErrorAsString($validator->errors()), [], 400);
+            } else {
+                if (isset($request->video) && !empty($request->video)) {
+                    $validator              =               Validator::make($request->all(), ['thumbnail' => 'required']);
+                    if ($validator->fails()) {
+                        return $this->sendError(getErrorAsString($validator->errors()), [], 400);
+                    }
+                }
+                # code...
+                $myId                       =               Auth::id();
+                $send_post                  =                new Post();
+                $send_post->user_id         =                $myId;
+                $send_post->title           =                $request->title;
+                $send_post->description     =                $request->description;
+                $send_post->feeling_before  =                $request->feeling_before;
+                $send_post->feeling_after   =                $request->feeling_after;
+                if ($send_post->save()) {
+                    $post_id                =                $send_post->id;
+                    //check media
+                    if (isset($request->media) && !empty($request->media)) {
+                        $media              =                $request->file('media');
+                        for ($i = 0; $i < count($media); $i++) {
+                            // image
+                            $media_url                  =              uploadPostMedia($media[$i], 1);
+                            // print_r($media_url);die;
+                            if ($media_url['status'] == 200) {
+                                $post_media             =               new Post_media();
+                                //upload media and save in post table
+                                $post_media->post_id    =               $post_id;
+                                $post_media->media_type =               1;
+                                $post_media->media_url  =               $media_url['message'];
+                                $post_media->save();
+                            }
+                        }
+                    }
+
+                    if (isset($request->video) && !empty($request->video)) {
+                        $video                          =                $request->file('video');
+                        $validator                      =                Validator::make($request->all(), ['thumbnail' => 'required']);
+                        $thumbnail                       =               $request->file('thumbnail');
+                        for ($i = 0; $i < count($video); $i++) {
+                            // image
+                            $thumbnailType              =                5;
+                            $media_type                 =                2;
+                            $media_url                  =                uploadPostMedia($video[$i], $media_type);
+                            $thumbnail_url              =                uploadPostMedia($thumbnail[$i], $thumbnailType);
+                            // print_r($media_url);die;
+                            if ($media_url['status'] == 200 && $thumbnail_url['status'] == 200) {
+                                $post_media             =               new Post_media();
+                                //upload media and save in post table
+                                $post_media->post_id    =               $post_id;
+                                $post_media->media_type =               $media_type;
+                                $post_media->media_url  =               $media_url['message'];
+                                $post_media->media_thumbnail  =         $thumbnail_url['message'];
+                                $post_media->save();
+                            }
+                        }
+                        
+                    }
+                    return $this->sendResponsewithoutData("Post  uploaded successfully!", 200);
+                } else {
+                    return $this->sendResponsewithoutData("Post not uploaded successfully!", 400);
+                }
+            }
+        } catch (Exception $e) {
+            return $this->sendError($e->getMessage(), [], 400);
+            //throw $th;
+        }
+    }
+
 
     #____________________________ G E T      U S E R S     P O S T   ___________________________________#
     public function getUserPost(Request $request)
     {
-        $validator                          =               Validator::make($request->all(),['userid'=>'required']);
+        $validator                          =               Validator::make($request->all(), ['userid' => 'required']);
         if ($validator->fails()) {
             return $this->sendError(getErrorAsString($validator->errors()), [], 400);
-        }else {
+        } else {
 
 
-            $data       =      Post::select('posts.*','f1.name as feeling_before_name','f2.name as feeling_after_name')->join('feelings as f1','posts.feeling_before','=','f1.id')->join('feelings as f2','posts.feeling_after','=','f2.id')->where('posts.user_id','=',$request->userid)->with(['getPostMedia'])->paginate(10); 
-        //    // $data       =      Post::select('posts.*','f1.name as feeling_before_name')->join('feelings as f1','posts.feeling_before','=','f1.id')->join('feelings as f2','posts.feeling_after','=','f2.id')->where('posts.user_id','=',$request->userid)->with(['getPostMedia'])->get(); 
+            $data       =      Post::select('posts.*', 'f1.name as feeling_before_name', 'f2.name as feeling_after_name')->join('feelings as f1', 'posts.feeling_before', '=', 'f1.id')->join('feelings as f2', 'posts.feeling_after', '=', 'f2.id')->where('posts.user_id', '=', $request->userid)->with(['getPostMedia'])->paginate(10);
+            //    // $data       =      Post::select('posts.*','f1.name as feeling_before_name')->join('feelings as f1','posts.feeling_before','=','f1.id')->join('feelings as f2','posts.feeling_after','=','f2.id')->where('posts.user_id','=',$request->userid)->with(['getPostMedia'])->get(); 
 
-        //     $data = tap(Post::with(['getPostMedia','before_post','after_post'])->where('user_id',$request->userid)->paginate(10))->map(function ($data) {
-        //     //    $data->data = $data; 
-        //         return [
-        //             'id'  => $data->id,
-        //             'user_id'  => $data->user_id,
-        //             'title'  => $data->title,
-        //             'description'  => $data->description,
-        //             'feeling_before'=>$data->feeling_before,
-        //             'feeling_after'=>$data->feeling_after,
-        //             'privacy_type'  => $data->privacy_type,
-        //             'is_active'  => $data->is_active,
-        //             'created_at'  => $data->created_at,
-        //             'updated_at'  => $data->updated_at,
-        //           //  'before_post'            => $data->before_post->name,
-        //             //'after_post'         => $data->after_post->name,
-        //             'media'             => $data->getPostMedia,
-                    
-        //         ];
-        //     });
+            //     $data = tap(Post::with(['getPostMedia','before_post','after_post'])->where('user_id',$request->userid)->paginate(10))->map(function ($data) {
+            //     //    $data->data = $data; 
+            //         return [
+            //             'id'  => $data->id,
+            //             'user_id'  => $data->user_id,
+            //             'title'  => $data->title,
+            //             'description'  => $data->description,
+            //             'feeling_before'=>$data->feeling_before,
+            //             'feeling_after'=>$data->feeling_after,
+            //             'privacy_type'  => $data->privacy_type,
+            //             'is_active'  => $data->is_active,
+            //             'created_at'  => $data->created_at,
+            //             'updated_at'  => $data->updated_at,
+            //           //  'before_post'            => $data->before_post->name,
+            //             //'after_post'         => $data->after_post->name,
+            //             'media'             => $data->getPostMedia,
+
+            //         ];
+            //     });
 
             // $data = Post::join('state', 'state.country_id', '=', 'country.country_id')
             //   		->join('city', 'city.state_id', '=', 'state.state_id')
             //   		->get(['country.country_name', 'state.state_name', 'city.city_name']);
-            return $this->sendResponse( $data, "Registered successfully.", 200);
-
+            return $this->sendResponse($data, "Registered successfully.", 200);
         }
     }
     #___________________________________________ E N D  ________________________________________________#

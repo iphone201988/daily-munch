@@ -25,7 +25,9 @@ function uploadPostMedia($image,$media_type)
             # code...
         } elseif ($media_type == 4) {              // location
             $folder             =           "posts/documents";
-        } else {                                  // meta data 
+        }elseif ($media_type == 5) {              // location
+            $folder             =           "posts/thumbnail";
+        }else {                                  // meta data 
             $folder             =           "posts/raw";
         }
         // $image =  time() .'_'. $request->media;  
