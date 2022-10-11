@@ -39,7 +39,7 @@ class RegisterController extends BaseController
                     $emailVerify        = array('otp' => $emailVerifyOtp, 'name' => $name);
                     //update in database
                     //send verify email to user
-                    Mail::to($request->email)->send(new NotifyMail($emailVerify));
+                    // Mail::to($request->email)->send(new NotifyMail($emailVerify));
 
                     //   if (Mail::failures()) {
                     //      return response()->Fail('Sorry! Please try again latter');

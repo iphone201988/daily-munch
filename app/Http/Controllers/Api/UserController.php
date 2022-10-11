@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\User;
 use Exception;
 use Illuminate\Support\Facades\Validator;
+use PhpParser\Node\Stmt\Catch_;
 
 class UserController extends BaseController
 {
@@ -120,6 +121,33 @@ class UserController extends BaseController
         }
     }
     #___________________________________  G E T     P R O F I L E  _________________________________#
+
+
+    #__________________________________ G E T      A L L     U S E R  _________________________________#
+    public function getAllUsers(Request $request)
+    {
+        try {
+            if (isset($request->limit) && !empty($request->limit)) {
+                $limit                      =                   $request->limit;
+            } else {
+                $limit                      =                   10;
+            }
+            $myuser_id                      =                   Auth::id();
+            $users                          =                   User::select("*")->where('is_active', 1)->where('id', '!=', $myuser_id)->whereNotNull('name')
+                ->when($request->has('search'), function ($query) use ($request) {
+                    $query->where('username', 'LIKE', '%' . $request->search . '%');
+                })
+                ->paginate($limit);
+
+            return $this->sendResponse($users, "User Profile!", 200);
+        } catch (Exception $e) {
+            return $this->sendError($e->getMessage(), [], 400);
+        }
+    }
+    #__________________________________ G E T      A L L     U S E R  _________________________________#
+
+
+
 
 
 }

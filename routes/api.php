@@ -6,7 +6,9 @@ use App\Http\Controllers\Api\RegisterController;
 use App\Http\Controllers\Api\VerifyEmailOtp;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\Feelings_Controller;
+use App\Http\Controllers\Api\FollowUnfollowController;
 use App\Http\Controllers\Api\Post_controller;
+use App\Http\Controllers\Api\LikeUnlikeController;
 /*
 |--------------------------------------------------------------------------
 | API Routes
@@ -44,6 +46,7 @@ Route::middleware('auth:api')->controller(UserController::class)->group(function
     Route::post('/deleteAccount', 'deleteAccount');
     Route::post('/updateProfile', 'updateProfile');
     Route::get('/getProfile','getProfile');
+    Route::get('/getAllUsers','getAllUsers');
 });
 
 
@@ -55,7 +58,14 @@ Route::middleware('auth:api')->controller(Feelings_Controller::class)->group(fun
 Route::middleware('auth:api')->controller(Post_controller::class)->group(function(){
     Route::post('/sendPost','sendPost');
     Route::get('/getUserPost','getUserPost');
+    Route::get('/posts','posts');
+
     
+    
+});
+
+Route::middleware('auth:api')->controller(FollowUnfollowController::class)->group(function(){
+Route::post('/followUnfollow','followUnfollow');
 });
 // Route::controller(VerifyEmailOtp::class)->group(function () {
 //     Route::post('/verify_otp', 'verify_otp');

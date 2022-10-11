@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Exception;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
+use App\Http\Controllers\Api\BaseController;
+use App\Models\User;
+use App\Models\Follow;
+use App\Models\Notification;
+
+class FollowUnfollowController extends BaseController
+{
+    // FOLLOW/UNFOLLOW
+    
+    public function followUnfollow(Request $request)
+    {
+        try {
+            $myid               =       Auth::id();
+            $validator          =       Validator::make($request->all(), ['followed_user_id' => 'required']);
+            if ($validator->fails()) {
+                return $this->sendError(getErrorAsString($validator->errors()), [], 400);
+            } else {
+                $follwedUid     =       $request->followed_user_id;
+                $hasFollowed    =       Follow::where(['user_id' => $myid, 'followed_user_id' => $follwedUid])->first();
+
+                if (isset($hasFollowed) && !empty($hasFollowed)) {
+                    if ($hasFollowed->follow_status == 1) {
+                        $message =       "Unfollow successfully!";
+                    } else {
+                        $message =       "Cancel request successfully!";
+                    }
+                    //Do unfollow or unsend request
+                    if ($hasFollowed->delete()) {
+                        return $this->sendResponse([], $message, 200);
+                    } else {
+                        return $this->sendResponse([], "Update unsucessfully!", 200);
+                    }
+                } else {    // do follow or send request
+                    //get user 
+                    $userDetail                  =   User::find($follwedUid);
+                    $Following                   =   new Follow();
+                    $Following->user_id          =   $myid;
+                    $Following->followed_user_id =   $follwedUid;
+                    if ($userDetail->account_type == 2) {  //Means private to send the request
+                        $Following->follow_status =   2;
+                        $follow_message          =    "Follow request has been send!";
+                        $pushMessage             =    Auth::user()->name . " has send you follow request!";
+                    } else {
+                        $Following->follow_status =   1;
+                        $follow_message          =    "Follow Successfully!";
+                        $pushMessage             =    Auth::user()->name  . " started following you!";
+                    }
+                    if ($Following->save()) {
+                            //send push notification according to type
+                        $notifications           =    new Notification();
+                        $notifications->user_id  =    $follwedUid;
+                        $notifications->by_userid =   $myid;
+                        $notifications->message  =    $pushMessage;
+                        $notifications->save();
+                        return $this->sendResponse($Following, $follow_message, 200);
+                    } else {
+                        return $this->sendResponse([], "Not updated!,please try it again!", 400);
+                    }
+                }
+            }
+        } catch (Exception $e) {
+            return $this->sendError(getErrorAsString($e->getMessage()), [], 400);
+        }
+    }
+}

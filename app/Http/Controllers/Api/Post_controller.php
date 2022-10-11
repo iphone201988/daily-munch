@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\Validator;
 use App\Http\Controllers\Api\BaseController;
 use Exception;
 use Illuminate\Support\Facades\Auth;
+use App\Models\Feeling;
+use App\Models\Follow;
+use App\Models\User;
 
 class Post_controller extends BaseController
 {
@@ -125,7 +128,6 @@ class Post_controller extends BaseController
                                 $post_media->save();
                             }
                         }
-                        
                     }
                     return $this->sendResponsewithoutData("Post  uploaded successfully!", 200);
                 } else {
@@ -178,6 +180,49 @@ class Post_controller extends BaseController
         }
     }
     #___________________________________________ E N D  ________________________________________________#
+
+    #______________________________________ G E T   P O S T     G L O B A L L Y ______________________________#
+    public function posts(Request $request)
+    {
+
+        if (isset($request->limit) && !empty($request->limit)) {
+            $limit                  =           $request->limit;
+        } else {
+            $limit                  =           10;
+        }
+        // $all_post                   =           Post::where(['is_active' => 1])->with('post_user')->paginate($limit);
+        $all_post                   =           Post::where(['is_active' => 1])->with(['post_user' => function ($query) {
+            // user_id is required here*
+            $query->select(['id', 'name', 'username', 'profile']);
+        }])->paginate($limit);
+
+        $all_post->getCollection()->transform(function ($all_post) {
+            //check feeling before and after
+            $myId                   =           Auth::id();
+            $before_feeling         =           Feeling::select('name')->where('id', $all_post->feeling_before)->first();
+            $all_post->feeling_before_name =     $before_feeling->name;
+            $feeling_after          =           Feeling::select('name')->where('id', $all_post->feeling_after)->first();
+            $all_post->feeling_after_name =     $feeling_after->name;
+            //check is following or not
+            $is_follow              =             Follow::where(['user_id' => $myId, 'followed_user_id' => $all_post->user_id])->first();
+            if (isset($is_follow) && !empty($is_follow)) {
+                $all_post->is_follow =         $is_follow->follow_status;
+            } else {
+                $all_post->is_follow =          0;
+            }
+            //get post user detail
+            $postUser                =          User::where('id', $myId)->first();
+            $all_post->post_comment_permission  =          $postUser->post_comment_permission;
+            $all_post->post_like_permission     =           $postUser->post_like_permission;
+
+            return $all_post;
+        });
+        return $this->sendResponse($all_post, "Registered successfully.", 200);
+        # code...
+
+    }
+    #______________________________________ G E T   P O S T     G L O B A L L Y ______________________________#
+
 
 
 
