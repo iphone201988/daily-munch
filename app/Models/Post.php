@@ -20,7 +20,7 @@ class Post extends Model
     ];
 
 
-    public function getPostMedia()
+    public function post_media()
     {
         return $this->hasMany(Post_media::class, 'post_id', 'id');
     }
