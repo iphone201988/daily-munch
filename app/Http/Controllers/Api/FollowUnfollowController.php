@@ -71,4 +71,13 @@ class FollowUnfollowController extends BaseController
             return $this->sendError(getErrorAsString($e->getMessage()), [], 400);
         }
     }
+
+
+
+    #_____________________________________ G E T      F O L L O W E R S /  F O L L O W I N G S______________________________________#
+    public function followersFollowing(Request $request)
+    {
+        $validator                  =               Validator::make($request->all,(['type'=>'required']));
+    }
+    #_____________________________________ G E T      F O L L O W E R S /  F O L L O W I N G S______________________________________#
 }

@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\Feeling;
 use App\Models\Follow;
 use App\Models\User;
+use App\Models\Post_like;
+use App\Models\Post_comments;
 
 class Post_controller extends BaseController
 {
@@ -148,9 +150,47 @@ class Post_controller extends BaseController
         if ($validator->fails()) {
             return $this->sendError(getErrorAsString($validator->errors()), [], 400);
         } else {
+            if (isset($request->limit) && !empty($request->limit)) {
+                $limit                      =               $request->limit;
+            } else {
+                $limit                      =               10;
+            }
+
+            $myId                           =               Auth::id();
+            $user_posts                     =               Post::select('posts.*', 'f1.name as feeling_before_name', 'f2.name as feeling_after_name')->join('feelings as f1', 'posts.feeling_before', '=', 'f1.id')->join('feelings as f2', 'posts.feeling_after', '=', 'f2.id')->where('posts.user_id', '=', $request->userid)->with(['post_media'])->orderBy('id', 'desc')->paginate($limit);
+
+            $user_posts->getCollection()->transform(function ($user_posts) {
+                //check feeling before and after
+                $myId                       =               Auth::id();
+                $is_follow                  =               Follow::where(['user_id' => $myId, 'followed_user_id' => $user_posts->user_id])->first();
+                if (isset($is_follow) && !empty($is_follow)) {
+                    $user_posts->is_follow  =               $is_follow->follow_status;
+                } else {
+                    $user_posts->is_follow  =               0;
+                }
+                //get total likes
+                $user_posts->total_post_likes    =               Post_like::where('post_id', '=', $user_posts->id)->count();
+                //get total comments
+                $user_posts->total_post_comments   =               Post_comments::where('post_id', '=', $user_posts->id)->count();
+
+                //check is liked or not 
+                $is_liked                   =               Post_like::where('post_id', '=', $user_posts->id)->where('user_id', '=', $myId)->count();
+                if ($is_liked > 0) {
+                    $user_posts->is_liked   =               1;
+                } else {
+                    $user_posts->is_liked   =               0;
+                }
 
 
-            $data       =      Post::select('posts.*', 'f1.name as feeling_before_name', 'f2.name as feeling_after_name')->join('feelings as f1', 'posts.feeling_before', '=', 'f1.id')->join('feelings as f2', 'posts.feeling_after', '=', 'f2.id')->where('posts.user_id', '=', $request->userid)->with(['getPostMedia'])->paginate(10);
+                //get post user detail
+                $postUser                   =               User::where('id', $myId)->first();
+                $user_posts->post_comment_permission  =     $postUser->post_comment_permission;
+                $user_posts->post_like_permission     =     $postUser->post_like_permission;
+                return $user_posts;
+            });
+
+
+
             //    // $data       =      Post::select('posts.*','f1.name as feeling_before_name')->join('feelings as f1','posts.feeling_before','=','f1.id')->join('feelings as f2','posts.feeling_after','=','f2.id')->where('posts.user_id','=',$request->userid)->with(['getPostMedia'])->get(); 
 
             //     $data = tap(Post::with(['getPostMedia','before_post','after_post'])->where('user_id',$request->userid)->paginate(10))->map(function ($data) {
@@ -176,7 +216,7 @@ class Post_controller extends BaseController
             // $data = Post::join('state', 'state.country_id', '=', 'country.country_id')
             //   		->join('city', 'city.state_id', '=', 'state.state_id')
             //   		->get(['country.country_name', 'state.state_name', 'city.city_name']);
-            return $this->sendResponse($data, "Registered successfully.", 200);
+            return $this->sendResponse($user_posts, "User posts!", 200);
         }
     }
     #___________________________________________ E N D  ________________________________________________#
@@ -186,42 +226,129 @@ class Post_controller extends BaseController
     {
 
         if (isset($request->limit) && !empty($request->limit)) {
-            $limit                  =           $request->limit;
+            $limit                        =           $request->limit;
         } else {
-            $limit                  =           10;
+            $limit                        =           10;
         }
         // $all_post                   =           Post::where(['is_active' => 1])->with('post_user')->paginate($limit);
-        $all_post                   =           Post::where(['is_active' => 1])->with(['post_media','post_user' => function ($query) {
+        $all_post                         =           Post::where(['is_active' => 1])->with(['post_media', 'post_user' => function ($query) {
             // user_id is required here*
             $query->select(['id', 'name', 'username', 'profile']);
         }])->orderBy('id', 'desc')->paginate($limit);
 
         $all_post->getCollection()->transform(function ($all_post) {
             //check feeling before and after
-            $myId                   =           Auth::id();
-            $before_feeling         =           Feeling::select('name')->where('id', $all_post->feeling_before)->first();
-            $all_post->feeling_before_name =     $before_feeling->name;
-            $feeling_after          =           Feeling::select('name')->where('id', $all_post->feeling_after)->first();
-            $all_post->feeling_after_name =     $feeling_after->name;
+            $myId                          =            Auth::id();
+            $before_feeling                =            Feeling::select('name')->where('id', $all_post->feeling_before)->first();
+            $all_post->feeling_before_name =            $before_feeling->name;
+            $feeling_after                 =            Feeling::select('name')->where('id', $all_post->feeling_after)->first();
+            $all_post->feeling_after_name  =            $feeling_after->name;
             //check is following or not
-            $is_follow              =             Follow::where(['user_id' => $myId, 'followed_user_id' => $all_post->user_id])->first();
+            $is_follow                     =            Follow::where(['user_id' => $myId, 'followed_user_id' => $all_post->user_id])->first();
             if (isset($is_follow) && !empty($is_follow)) {
-                $all_post->is_follow =         $is_follow->follow_status;
+                $all_post->is_follow       =            $is_follow->follow_status;
             } else {
-                $all_post->is_follow =          0;
+                $all_post->is_follow       =            0;
+            }
+            $total_post_likes              =            Post_like::where('post_id', '=', $all_post->id)->count();
+            $all_post->total_post_likes    =            $total_post_likes;
+            $all_post->total_post_comments =            Post_comments::where('post_id', '=', $all_post->id)->count();
+
+            //check is liked or not 
+            $is_liked                      =            Post_like::where('post_id', '=', $all_post->id)->where('user_id', '=', $myId)->count();
+            if ($is_liked > 0) {
+                $all_post->is_liked        =            1;
+            } else {
+                $all_post->is_liked        =            0;
+            }
+            //send liked message
+            $lastest_like                   =            Post_like::select('users.username')->leftJoin('users', 'post_likes.user_id', '=', 'users.id')->where('post_id', '=', $all_post->id)->latest("post_likes.id")->first();
+
+            if($total_post_likes==0){
+                $all_post->liked_message    =           "No one liked the post";
+            }elseif ($total_post_likes==1) {
+                $all_post->liked_message    =           $lastest_like->username. " liked this post";
+            }else {
+                $all_post->liked_message    =           @$lastest_like->username."and".$total_post_likes-1 ."others liked this post";
+
             }
             //get post user detail
-            $postUser                =          User::where('id', $myId)->first();
-            $all_post->post_comment_permission  =          $postUser->post_comment_permission;
-            $all_post->post_like_permission     =           $postUser->post_like_permission;
+            $postUser                           =       User::where('id', $myId)->first();
+            $all_post->post_comment_permission  =       $postUser->post_comment_permission;
+            $all_post->post_like_permission     =       $postUser->post_like_permission;
 
             return $all_post;
         });
-        return $this->sendResponse($all_post, "Registered successfully.", 200);
+        return $this->sendResponse($all_post, "Posts!.", 200);
         # code...
 
     }
     #______________________________________ G E T   P O S T     G L O B A L L Y ______________________________#
+
+
+    #___________________________  G E T    P A R T I C U L A R     P O S T    D E T A I L  ____________________________#
+    public function getPostDetail(Request $request)
+    {
+        try {
+            $validator                            =               Validator::make($request->all());
+            if ($validator->fails()) {
+                return $this->sendError(getErrorAsString($validator->errors()), [], 400);
+            }else {
+                $all_post                         =           Post::where(['is_active' => 1])->with(['post_media', 'post_user' => function ($query) {
+                    // user_id is required here*
+                    $query->select(['id', 'name', 'username', 'profile']);
+                }])->first();
+                $all_post->getCollection()->transform(function ($all_post) {
+                    //check feeling before and after
+                    $myId                          =            Auth::id();
+                    $before_feeling                =            Feeling::select('name')->where('id', $all_post->feeling_before)->first();
+                    $all_post->feeling_before_name =            $before_feeling->name;
+                    $feeling_after                 =            Feeling::select('name')->where('id', $all_post->feeling_after)->first();
+                    $all_post->feeling_after_name  =           $feeling_after->name;
+                    //check is following or not
+                    $is_follow                     =          Follow::where(['user_id' => $myId, 'followed_user_id' => $all_post->user_id])->first();
+                    if (isset($is_follow) && !empty($is_follow)) {
+                        $all_post->is_follow       =         $is_follow->follow_status;
+                    } else {
+                        $all_post->is_follow       =          0;
+                    }
+                    $total_post_likes              =               Post_like::where('post_id', '=', $all_post->id)->count();
+                    $all_post->total_post_likes    =               $total_post_likes;
+                    //get total comments
+                    $all_post->total_post_comments =               Post_comments::where('post_id', '=', $all_post->id)->count();
+        
+                    //check is liked or not 
+                    $is_liked                      =               Post_like::where('post_id', '=', $all_post->id)->where('user_id', '=', $myId)->count();
+                    if ($is_liked > 0) {
+                        $all_post->is_liked        =               1;
+                    } else {
+                        $all_post->is_liked        =               0;
+                    }
+                    $lastest_like                   =            Post_like::select('users.username')->leftJoin('users', 'post_likes.user_id', '=', 'users.id')->where('post_id', '=', $all_post->id)->latest("post_likes.id")->first();
+
+                    if($total_post_likes==0){
+                        $all_post->liked_message    =           "No one liked the post";
+                    }elseif ($total_post_likes==1) {
+                        $all_post->liked_message    =           $lastest_like->username. " liked this post";
+                    }else {
+                        $all_post->liked_message    =           @$lastest_like->username."and".$total_post_likes-1 ."others liked this post";
+        
+                    }
+                    //get post user detail
+                    $postUser                           =          User::where('id', $myId)->first();
+                    $all_post->post_comment_permission  =          $postUser->post_comment_permission;
+                    $all_post->post_like_permission     =           $postUser->post_like_permission;
+        
+                    return $all_post;
+                });
+                return $this->sendResponse($all_post, "Registered successfully.", 200);
+            }
+        } catch (Exception $e) {
+            return $this->sendError(getErrorAsString($e->getMessage()), [], 400);
+        }
+     
+    }
+    #___________________________  G E T    P A R T I C U L A R     P O S T    D E T A I L  ____________________________#
 
 
 

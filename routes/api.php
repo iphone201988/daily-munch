@@ -9,6 +9,8 @@ use App\Http\Controllers\Api\Feelings_Controller;
 use App\Http\Controllers\Api\FollowUnfollowController;
 use App\Http\Controllers\Api\Post_controller;
 use App\Http\Controllers\Api\LikeUnlikeController;
+use App\Http\Controllers\Api\PostCommentController;
+
 /*
 |--------------------------------------------------------------------------
 | API Routes
@@ -67,7 +69,14 @@ Route::middleware('auth:api')->controller(Post_controller::class)->group(functio
 Route::middleware('auth:api')->controller(FollowUnfollowController::class)->group(function(){
 Route::post('/followUnfollow','followUnfollow');
 });
+
+Route::middleware('auth:api')->controller(LikeUnlikeController::class)->group(function(){
+Route::post('/likeUnliked','likeUnliked');
+});
 // Route::controller(VerifyEmailOtp::class)->group(function () {
 //     Route::post('/verify_otp', 'verify_otp');
 //     Route::post('/forgot_password', 'forgot_password');
 // })->middleware('auth');
+Route::middleware('auth:api')->controller(PostCommentController::class)->group(function(){
+Route::post('/commentOnPost','commentOnPost');
+});
