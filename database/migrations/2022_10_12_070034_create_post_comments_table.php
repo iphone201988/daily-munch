@@ -17,6 +17,7 @@ class CreatePostCommentsTable extends Migration
             $table->id();
             $table->unsignedBigInteger('post_id');
             $table->foreign('post_id')->references('id')->on('posts')->onDelete('cascade');
+            $table->bigInteger('user_id')->default(0);
             $table->text('comment')->nullable();
             $table->tinyInteger('comment_type')->comment('1:text,2:media')->default(0);
             $table->bigInteger('parent_post_comment_id')->default(0)->comment('0 normal comment,0>comment on parent');

@@ -39,7 +39,7 @@ class PostCommentController extends BaseController
                             $postCommment->comment  =       $request->comment;
                             $postCommment->comment_type =   $request->comment_type;
                             if ($postCommment->save()) {
-                                return $this->sendResponsewithoutData("Comment post successfully!", 200);
+                                return $this->sendResponsewithoutData("Comment on post successfully!", 200);
                             } else {
                                 return $this->sendResponsewithoutData("Comment not posted!", 400);
                             }

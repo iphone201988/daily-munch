@@ -61,6 +61,7 @@ Route::middleware('auth:api')->controller(Post_controller::class)->group(functio
     Route::post('/sendPost','sendPost');
     Route::get('/getUserPost','getUserPost');
     Route::get('/posts','posts');
+    Route::get('/getPostDetail','getPostDetail');
 
     
     

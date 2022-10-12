@@ -15,7 +15,6 @@ use App\Models\Follow;
 use App\Models\User;
 use App\Models\Post_like;
 use App\Models\Post_comments;
-
 class Post_controller extends BaseController
 {
     //
@@ -267,9 +266,9 @@ class Post_controller extends BaseController
             if($total_post_likes==0){
                 $all_post->liked_message    =           "No one liked the post";
             }elseif ($total_post_likes==1) {
-                $all_post->liked_message    =           $lastest_like->username. " liked this post";
+                $all_post->liked_message    =           "liked by ".$lastest_like->username;
             }else {
-                $all_post->liked_message    =           @$lastest_like->username."and".$total_post_likes-1 ."others liked this post";
+                $all_post->liked_message    =            "liked by ".@$lastest_like->username."and".$total_post_likes-1 ."others.";
 
             }
             //get post user detail
@@ -290,7 +289,7 @@ class Post_controller extends BaseController
     public function getPostDetail(Request $request)
     {
         try {
-            $validator                            =               Validator::make($request->all());
+            $validator                            =               Validator::make($request->all(),['post_id'=>'required']);
             if ($validator->fails()) {
                 return $this->sendError(getErrorAsString($validator->errors()), [], 400);
             }else {
@@ -298,7 +297,9 @@ class Post_controller extends BaseController
                     // user_id is required here*
                     $query->select(['id', 'name', 'username', 'profile']);
                 }])->first();
-                $all_post->getCollection()->transform(function ($all_post) {
+
+              
+               
                     //check feeling before and after
                     $myId                          =            Auth::id();
                     $before_feeling                =            Feeling::select('name')->where('id', $all_post->feeling_before)->first();
@@ -326,22 +327,26 @@ class Post_controller extends BaseController
                     }
                     $lastest_like                   =            Post_like::select('users.username')->leftJoin('users', 'post_likes.user_id', '=', 'users.id')->where('post_id', '=', $all_post->id)->latest("post_likes.id")->first();
 
+
+                    
+
                     if($total_post_likes==0){
                         $all_post->liked_message    =           "No one liked the post";
                     }elseif ($total_post_likes==1) {
-                        $all_post->liked_message    =           $lastest_like->username. " liked this post";
+                        $all_post->liked_message    =           "liked by ".$lastest_like->username;
                     }else {
-                        $all_post->liked_message    =           @$lastest_like->username."and".$total_post_likes-1 ."others liked this post";
+                        $all_post->liked_message    =            "liked by ".@$lastest_like->username."and".$total_post_likes-1 ."others.";
         
                     }
+
+                    $all_post->post_comments        =            Post_comments::select('post_comments.*','users.id','users.username','users.profile')->join('users', 'post_comments.user_id', '=', 'users.id')->where('post_comments.post_id', '=', $all_post->id)->orderBy('post_comments.id','desc')->take(2)->get();
+
                     //get post user detail
                     $postUser                           =          User::where('id', $myId)->first();
                     $all_post->post_comment_permission  =          $postUser->post_comment_permission;
                     $all_post->post_like_permission     =           $postUser->post_like_permission;
         
-                    return $all_post;
-                });
-                return $this->sendResponse($all_post, "Registered successfully.", 200);
+                return $this->sendResponse($all_post, "Post detail!", 200);
             }
         } catch (Exception $e) {
             return $this->sendError(getErrorAsString($e->getMessage()), [], 400);
