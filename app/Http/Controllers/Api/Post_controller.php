@@ -15,6 +15,7 @@ use App\Models\Follow;
 use App\Models\User;
 use App\Models\Post_like;
 use App\Models\Post_comments;
+use Illuminate\Support\Facades\DB;
 class Post_controller extends BaseController
 {
     //
@@ -293,11 +294,11 @@ class Post_controller extends BaseController
             if ($validator->fails()) {
                 return $this->sendError(getErrorAsString($validator->errors()), [], 400);
             }else {
-                $all_post                         =           Post::where(['is_active' => 1])->with(['post_media', 'post_user' => function ($query) {
+                $all_post                         =           Post::where(['is_active' => 1,'id'=>$request->post_id])->with(['post_media', 'post_user' => function ($query) {
                     // user_id is required here*
                     $query->select(['id', 'name', 'username', 'profile']);
                 }])->first();
-
+                // print_r($all_post);die;
               
                
                     //check feeling before and after
@@ -326,10 +327,6 @@ class Post_controller extends BaseController
                         $all_post->is_liked        =               0;
                     }
                     $lastest_like                   =            Post_like::select('users.username')->leftJoin('users', 'post_likes.user_id', '=', 'users.id')->where('post_id', '=', $all_post->id)->latest("post_likes.id")->first();
-
-
-                    
-
                     if($total_post_likes==0){
                         $all_post->liked_message    =           "No one liked the post";
                     }elseif ($total_post_likes==1) {
@@ -338,10 +335,7 @@ class Post_controller extends BaseController
                         $all_post->liked_message    =            "liked by ".@$lastest_like->username."and".$total_post_likes-1 ."others.";
         
                     }
-
-                    $all_post->post_comments        =            Post_comments::select('post_comments.*','users.id','users.username','users.profile')->join('users', 'post_comments.user_id', '=', 'users.id')->where('post_comments.post_id', '=', $all_post->id)->orderBy('post_comments.id','desc')->take(2)->get();
-
-                    //get post user detail
+                    $all_post->post_comments        =            Post_comments::select('post_comments.*','users.username','users.profile')->join('users', 'post_comments.user_id', '=', 'users.id')->where('post_comments.post_id', '=', $all_post->id)->orderBy('post_comments.id','desc')->take(2)->get();
                     $postUser                           =          User::where('id', $myId)->first();
                     $all_post->post_comment_permission  =          $postUser->post_comment_permission;
                     $all_post->post_like_permission     =           $postUser->post_like_permission;

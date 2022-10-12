@@ -29,6 +29,8 @@ class LikeUnlikeController extends BaseController
                 $checkPost              =              Post::where('id', $request->post_id)->first();
                 if (isset($checkPost) && !empty($checkPost)) {
 
+                    $likeResponse       =               array();
+
                     //CHECK POST TYPE BY USERS
                     $postType           =             User::select('id', 'post_comment_permission', 'post_like_permission', 'account_type')->where('id', $checkPost->user_id)->first();
                     // dd($postType);
@@ -38,6 +40,20 @@ class LikeUnlikeController extends BaseController
                         if ($postType->post_like_permission == 1) {
                             if (isset($checkLike) && !empty($checkLike)) {
                                 $res             =             Post_like::find($checkLike->id)->delete();
+                                //get total like count
+                                $likeResponse['totalLiked']  =    Post_like::where(['post_id' => $request->post_id])->count();
+                                $checkLike                   =    Post_like::where(['post_id' => $request->post_id, 'user_id' => $myId])->first();
+                                if (isset($checkLike) && !empty($checkLike)) {
+                                    $likeResponse['is_liked'] =  1;
+                                } else {
+                                    $likeResponse['is_liked'] =  0;
+                                }
+                                $likeResponse['totalLiked']  =    Post_like::where(['post_id' => $request->post_id])->count();
+
+
+
+
+                                // sendResponse
                                 return $this->sendResponsewithoutData("Post  unlike successfully!", 200);
                                 //delete the liked
                             } else {
@@ -45,6 +61,7 @@ class LikeUnlikeController extends BaseController
                                 $newPost->post_id =           $request->post_id;
                                 $newPost->user_id =           $myId;
                                 if ($newPost->save()) {
+
                                     return $this->sendResponsewithoutData("Post  like successfully!", 200);
                                 } else {
                                     return $this->sendResponsewithoutData("Something went wrong,Please try it again.", 400);
@@ -81,5 +98,5 @@ class LikeUnlikeController extends BaseController
 
     #________________________________________ P O S T       L I K E D         U N L I K E D ____________________________________________#
 
- 
+
 }
