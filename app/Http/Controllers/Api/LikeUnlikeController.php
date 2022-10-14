@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\Post;
 use App\Models\Post_like;
 use App\Models\User;
+use App\Models\Follow;
 use Exception;
 use App\Http\Controllers\Api\BaseController;
 use PhpParser\Node\Stmt\Catch_;
@@ -125,6 +126,18 @@ class LikeUnlikeController extends BaseController
                     $limit              =               20;
                 }
                 $all_likes              =           Post_like::select('post_likes.*','u.id as user_id', 'u.name', 'u.username', 'u.profile')->leftjoin('users as u','post_likes.user_id', '=', 'u.id')->where('post_likes.post_id',$request->post_id)->orderBy('post_likes.id', 'desc')->paginate($limit);
+
+                $all_likes->getCollection()->transform(function ($all_likes) {
+                    $myId                   =               Auth::id();
+
+                    $is_follow                     =            Follow::where(['user_id' => $myId, 'followed_user_id' => $all_likes->user_id])->first();
+                    if (isset($is_follow) && !empty($is_follow)) {
+                        $all_likes->is_follow       =            $is_follow->follow_status;
+                    } else {
+                        $all_likes->is_follow       =            0;
+                    }
+                    return $all_likes;
+                });
                 return $this->sendResponse($all_likes, "Likes!", 200);
             }
         }catch (Exception $e) {
