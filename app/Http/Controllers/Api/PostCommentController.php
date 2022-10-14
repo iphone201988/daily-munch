@@ -38,10 +38,13 @@ class PostCommentController extends BaseController
                             $postCommment->post_id  =       $request->post_id;
                             $postCommment->comment  =       $request->comment;
                             $postCommment->comment_type =   $request->comment_type;
+                            $postCommment->user_id  =       $myId;
                             if ($postCommment->save()) {
-                                return $this->sendResponsewithoutData("Comment on post successfully!", 200);
+                                $commentId              =       $postCommment->id;
+                                $lastComment            =       $this->totalCommentsLastComment($request->post_id, $myId, $commentId);
+                                return $this->sendResponse($lastComment, "Comment on post successfully!", 200);
                             } else {
-                                return $this->sendResponsewithoutData("Comment not posted!", 400);
+                                return $this->sendResponse(null, "Comment not posted!", 400);
                             }
                         } else {            //no permission to like
                             return $this->sendResponsewithoutData("Private post, You cannot like this post.", 400);
@@ -51,10 +54,13 @@ class PostCommentController extends BaseController
                         $postCommment->post_id      =       $request->post_id;
                         $postCommment->comment      =       $request->comment;
                         $postCommment->comment_type =       $request->comment_type;
+                        $postCommment->user_id      =       $myId;
                         if ($postCommment->save()) {
-                            return $this->sendResponsewithoutData("Comment post successfully!", 200);
+                            $commentId              =       $postCommment->id;
+                            $lastComment            =       $this->totalCommentsLastComment($request->post_id, $myId, $commentId);
+                            return $this->sendResponse($lastComment, "Comment on post successfully!", 200);
                         } else {
-                            return $this->sendResponsewithoutData("Comment not posted!", 400);
+                            return $this->sendResponse(null, "Comment not posted!", 400);
                         }
                     }
                 } else {
@@ -66,4 +72,47 @@ class PostCommentController extends BaseController
         }
     }
     #_______________________________________ C O M M E N T    O N   P O S T _______________________________________________#
+
+
+    #________________________________________   C H E C K   P O S T  L I K E    A N  D     I S  L I K E D ______________________________#
+    public function totalCommentsLastComment($post_id, $myId, $commentid)
+    {
+        $commentResponse['totalComments']  =    Post_comments::where(['post_id' => $post_id])->count();
+        //  $checkLike                      =    Post_comments::where(['post_id' => $post_id, 'user_id' => $myId])->first();
+        $checkComment                      =    Post_comments::where(['id' => $commentid])->first();
+        if (isset($checkComment) && !empty($checkComment)) {
+            $commentResponse['last_comment'] =  $checkComment;
+        } else {
+            $commentResponse['is_liked'] =  null;
+        }
+        return $commentResponse;
+    }
+    #________________________________________   C H E C K   P O S T  L I K E    A N  D     I S  L I K E D ______________________________#
+
+
+    #________________________________________   C H E C K   P O S T  L I K E    A N  D     I S  L I K E D ______________________________#
+    public function comment(Request $request)
+    {
+        try {
+            $validator                   =             Validator::make($request->all(), ['post_id' => 'required']);
+            if ($validator->fails()) {
+                return $this->sendError(getErrorAsString($validator->errors()), [], 400);
+            } else {
+
+                if (isset($request->limit) && !empty($request->limit)) {
+                    $limit              =               $request->limit;
+                } else {
+                    $limit              =               20;
+                }
+                $all_likes              =           Post_comments::select('post_comments.*', 'u.id as user_id', 'u.name', 'u.username', 'u.profile')->leftjoin('users as u', 'post_comments.user_id', '=', 'u.id')->where('post_comments.post_id', $request->post_id)->orderBy('post_comments.id', 'desc')->paginate($limit);
+                return $this->sendResponse($all_likes, "Likes!", 200);
+            }
+        } catch (Exception $e) {
+            return $this->sendError($e->getMessage(), [], 400);
+        }
+    }
+    #________________________________________   C H E C K   P O S T  L I K E    A N  D     I S  L I K E D ______________________________#
+
+
+
 }

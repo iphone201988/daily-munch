@@ -73,6 +73,7 @@ Route::post('/followUnfollow','followUnfollow');
 
 Route::middleware('auth:api')->controller(LikeUnlikeController::class)->group(function(){
 Route::post('/likeUnliked','likeUnliked');
+Route::post('/likes','likes');
 });
 // Route::controller(VerifyEmailOtp::class)->group(function () {
 //     Route::post('/verify_otp', 'verify_otp');
@@ -80,4 +81,5 @@ Route::post('/likeUnliked','likeUnliked');
 // })->middleware('auth');
 Route::middleware('auth:api')->controller(PostCommentController::class)->group(function(){
 Route::post('/commentOnPost','commentOnPost');
+Route::post('/comment','comment');
 });
