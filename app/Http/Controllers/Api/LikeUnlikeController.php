@@ -97,12 +97,23 @@ class LikeUnlikeController extends BaseController
     #________________________________________   C H E C K   P O S T  L I K E    A N  D     I S  L I K E D ______________________________#
     public function checkLIkeIsLiked($post_id, $myId)
     {
-        $likeResponse['totalLiked']  =    Post_like::where(['post_id' => $post_id])->count();
-        $checkLike                   =    Post_like::where(['post_id' => $post_id, 'user_id' => $myId])->first();
+        $totalLiked                            =            Post_like::where(['post_id' => $post_id])->count();
+        $likeResponse['totalLiked']            =            $totalLiked;
+        $checkLike                             =            Post_like::where(['post_id' => $post_id, 'user_id' => $myId])->first();
         if (isset($checkLike) && !empty($checkLike)) {
-            $likeResponse['is_liked'] =  1;
+            $likeResponse['is_liked']          =            1;
         } else {
-            $likeResponse['is_liked'] =  0;
+            $likeResponse['is_liked']          =            0;
+        }
+        //send liked message
+        $lastest_like                          =            Post_like::select('users.username')->leftJoin('users', 'post_likes.user_id', '=', 'users.id')->where('post_id', '=', $post_id)->latest("post_likes.id")->first();
+
+        if ($totalLiked == 0) {
+            $likeResponse['liked_message']     =           "No one liked the post";
+        } elseif ($totalLiked == 1) {
+            $likeResponse['liked_message']     =           "liked by " . $lastest_like->username;
+        } else {
+            $likeResponse['liked_message']     =            "liked by " . @$lastest_like->username ." ". "and " .  $totalLiked - 1  . " others.";
         }
         return $likeResponse;
     }
@@ -113,7 +124,7 @@ class LikeUnlikeController extends BaseController
     #_______________________________________  G E T     L I K E S   ______________________________________________________#
     public function likes(Request $request)
     {
-        
+
         try {
             $validator                   =             Validator::make($request->all(), ['post_id' => 'required']);
             if ($validator->fails()) {
@@ -125,7 +136,7 @@ class LikeUnlikeController extends BaseController
                 } else {
                     $limit              =               20;
                 }
-                $all_likes              =           Post_like::select('post_likes.*','u.id as user_id', 'u.name', 'u.username', 'u.profile')->leftjoin('users as u','post_likes.user_id', '=', 'u.id')->where('post_likes.post_id',$request->post_id)->orderBy('post_likes.id', 'desc')->paginate($limit);
+                $all_likes              =           Post_like::select('post_likes.*', 'u.id as user_id', 'u.name', 'u.username', 'u.profile')->leftjoin('users as u', 'post_likes.user_id', '=', 'u.id')->where('post_likes.post_id', $request->post_id)->orderBy('post_likes.id', 'desc')->paginate($limit);
 
                 $all_likes->getCollection()->transform(function ($all_likes) {
                     $myId                   =               Auth::id();
@@ -140,10 +151,9 @@ class LikeUnlikeController extends BaseController
                 });
                 return $this->sendResponse($all_likes, "Likes!", 200);
             }
-        }catch (Exception $e) {
+        } catch (Exception $e) {
             return $this->sendError($e->getMessage(), [], 400);
         }
-    
     }
     #_______________________________________  G E T     L I K E S   ______________________________________________________#
 
