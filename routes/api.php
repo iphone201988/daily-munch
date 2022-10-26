@@ -62,7 +62,7 @@ Route::middleware('auth:api')->controller(Post_controller::class)->group(functio
     Route::get('/getUserPost','getUserPost');
     Route::get('/posts','posts');
     Route::get('/getPostDetail','getPostDetail');
-
+Route::post('/testDate','testDate');
     
     
 });
@@ -81,5 +81,5 @@ Route::get('/likes','likes');
 // })->middleware('auth');
 Route::middleware('auth:api')->controller(PostCommentController::class)->group(function(){
 Route::post('/commentOnPost','commentOnPost');
-Route::get('/comment','comment');
+Route::get('/comments','comments');
 });

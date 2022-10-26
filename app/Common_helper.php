@@ -146,6 +146,37 @@ if (! function_exists('upload_file')) {
         }
     }
 
-
-
-?>
+    if (! function_exists('time_elapsed_string')) {
+        function time_elapsed_string($datetime, $full = false) {
+            // echo $datetime;die;
+            $now = new DateTime;
+            $ago = new DateTime($datetime);
+        //  $ago=DateTime::createFromFormat('Y-m-d H:m:i', $datetime, new DateTimeZone('Asia/Kolkata'));
+        //  print_r($ago);die;
+        //  $ago=$datetime->setTimezone(new DateTimeZone('Asia/Kolkata'));
+            // $ago=$datetime->timezone('Asia/Kolkata')->toDateTimeString();
+            $diff = $now->diff($ago);
+            $diff->w = floor($diff->d / 7);
+            $diff->d -= $diff->w * 7;
+        
+            $string = array(
+                'y' => 'year',
+                'm' => 'month',
+                'w' => 'week',
+                'd' => 'day',
+                'h' => 'hour',
+                'i' => 'minute',
+                's' => 'second',
+            );
+            foreach ($string as $k => &$v) {
+                if ($diff->$k) {
+                    $v = $diff->$k . ' ' . $v . ($diff->$k > 1 ? 's' : '');
+                } else {
+                    unset($string[$k]);
+                }
+            }
+        
+            if (!$full) $string = array_slice($string, 0, 1);
+            return $string ? implode(', ', $string) . ' ago' : 'just now';
+        }
+    }

@@ -21,7 +21,7 @@ class PostCommentController extends BaseController
     public function commentOnPost(Request $request)
     {
         try {
-            $validator                  =       Validator::make($request->all(), ['post_id' => 'required', 'comment' => 'required', 'comment_type' => 'required']);
+            $validator                  =              Validator::make($request->all(), ['post_id' => 'required', 'comment' => 'required', 'comment_type' => 'required']);
             if ($validator->fails()) {
                 return $this->sendError(getErrorAsString($validator->errors()), [], 400);
             } else {
@@ -83,15 +83,17 @@ class PostCommentController extends BaseController
         if (isset($checkComment) && !empty($checkComment)) {
             $commentResponse['last_comment'] =  $checkComment;
         } else {
-            $commentResponse['is_liked'] =  null;
+            $commentResponse['last_comment']    =   null;
         }
+        $commentResponse['last_comment']['timeAgo']         =   $checkComment->created_at->diffForHumans();
+
         return $commentResponse;
     }
     #________________________________________   C H E C K   P O S T  L I K E    A N  D     I S  L I K E D ______________________________#
 
 
     #________________________________________   C H E C K   P O S T  L I K E    A N  D     I S  L I K E D ______________________________#
-    public function comment(Request $request)
+    public function comments(Request $request)
     {
         try {
             $validator                   =             Validator::make($request->all(), ['post_id' => 'required']);
@@ -105,13 +107,22 @@ class PostCommentController extends BaseController
                     $limit              =               20;
                 }
                 $all_likes              =           Post_comments::select('post_comments.*', 'u.id as user_id', 'u.name', 'u.username', 'u.profile')->leftjoin('users as u', 'post_comments.user_id', '=', 'u.id')->where('post_comments.post_id', $request->post_id)->orderBy('post_comments.id', 'desc')->paginate($limit);
-                return $this->sendResponse($all_likes, "Likes!", 200);
+
+                $all_likes->getCollection()->transform(function ($all_likes) {
+                    $all_likes->timeAgo      =            $all_likes->created_at->diffForHumans();
+                    return $all_likes;
+                });
+               
+                return $this->sendResponse($all_likes, "Comments!", 200);
             }
         } catch (Exception $e) {
             return $this->sendError($e->getMessage(), [], 400);
         }
     }
     #________________________________________   C H E C K   P O S T  L I K E    A N  D     I S  L I K E D ______________________________#
+
+
+
 
 
 

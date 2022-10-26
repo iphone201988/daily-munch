@@ -16,6 +16,8 @@ use App\Models\User;
 use App\Models\Post_like;
 use App\Models\Post_comments;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
+
 class Post_controller extends BaseController
 {
     //
@@ -186,6 +188,8 @@ class Post_controller extends BaseController
                 $postUser                   =               User::where('id', $myId)->first();
                 $user_posts->post_comment_permission  =     $postUser->post_comment_permission;
                 $user_posts->post_like_permission     =     $postUser->post_like_permission;
+                $user_posts->timeAgo                  =       $postUser->created_at->diffForHumans();
+
                 return $user_posts;
             });
 
@@ -238,6 +242,7 @@ class Post_controller extends BaseController
 
         $all_post->getCollection()->transform(function ($all_post) {
             //check feeling before and after
+
             $myId                          =            Auth::id();
             $before_feeling                =            Feeling::select('name')->where('id', $all_post->feeling_before)->first();
             $all_post->feeling_before_name =            $before_feeling->name;
@@ -264,18 +269,19 @@ class Post_controller extends BaseController
             //send liked message
             $lastest_like                   =            Post_like::select('users.username')->leftJoin('users', 'post_likes.user_id', '=', 'users.id')->where('post_id', '=', $all_post->id)->latest("post_likes.id")->first();
 
-            if($total_post_likes==0){
+            if ($total_post_likes == 0) {
                 $all_post->liked_message    =           "No one liked the post";
-            }elseif ($total_post_likes==1) {
-                $all_post->liked_message    =           "liked by ".$lastest_like->username;
-            }else {
-                $all_post->liked_message    =            "liked by ".@$lastest_like->username."and".$total_post_likes-1 ."others.";
-
+            } elseif ($total_post_likes == 1) {
+                $all_post->liked_message    =           "liked by " . $lastest_like->username;
+            } else {
+                $all_post->liked_message    =            "liked by " . @$lastest_like->username . "and" . $total_post_likes - 1 . "others.";
             }
             //get post user detail
             $postUser                           =       User::where('id', $myId)->first();
             $all_post->post_comment_permission  =       $postUser->post_comment_permission;
             $all_post->post_like_permission     =       $postUser->post_like_permission;
+
+            $all_post->timeAgo                  =       $all_post->created_at->diffForHumans();
 
             return $all_post;
         });
@@ -290,67 +296,119 @@ class Post_controller extends BaseController
     public function getPostDetail(Request $request)
     {
         try {
-            $validator                            =               Validator::make($request->all(),['post_id'=>'required']);
+            $validator                            =               Validator::make($request->all(), ['post_id' => 'required']);
             if ($validator->fails()) {
                 return $this->sendError(getErrorAsString($validator->errors()), [], 400);
-            }else {
-                $all_post                         =           Post::where(['is_active' => 1,'id'=>$request->post_id])->with(['post_media', 'post_user' => function ($query) {
+            } else {
+                $all_post                         =           Post::where(['is_active' => 1, 'id' => $request->post_id])->with(['post_media', 'post_user' => function ($query) {
                     // user_id is required here*
                     $query->select(['id', 'name', 'username', 'profile']);
                 }])->first();
                 // print_r($all_post);die;
-              
-               
-                    //check feeling before and after
-                    $myId                          =            Auth::id();
-                    $before_feeling                =            Feeling::select('name')->where('id', $all_post->feeling_before)->first();
-                    $all_post->feeling_before_name =            $before_feeling->name;
-                    $feeling_after                 =            Feeling::select('name')->where('id', $all_post->feeling_after)->first();
-                    $all_post->feeling_after_name  =           $feeling_after->name;
-                    //check is following or not
-                    $is_follow                     =          Follow::where(['user_id' => $myId, 'followed_user_id' => $all_post->user_id])->first();
-                    if (isset($is_follow) && !empty($is_follow)) {
-                        $all_post->is_follow       =         $is_follow->follow_status;
-                    } else {
-                        $all_post->is_follow       =          0;
-                    }
-                    $total_post_likes              =               Post_like::where('post_id', '=', $all_post->id)->count();
-                    $all_post->total_post_likes    =               $total_post_likes;
-                    //get total comments
-                    $all_post->total_post_comments =               Post_comments::where('post_id', '=', $all_post->id)->count();
-        
-                    //check is liked or not 
-                    $is_liked                      =               Post_like::where('post_id', '=', $all_post->id)->where('user_id', '=', $myId)->count();
-                    if ($is_liked > 0) {
-                        $all_post->is_liked        =               1;
-                    } else {
-                        $all_post->is_liked        =               0;
-                    }
-                    $lastest_like                   =            Post_like::select('users.username')->leftJoin('users', 'post_likes.user_id', '=', 'users.id')->where('post_id', '=', $all_post->id)->latest("post_likes.id")->first();
-                    if($total_post_likes==0){
-                        $all_post->liked_message    =           "No one liked the post";
-                    }elseif ($total_post_likes==1) {
-                        $all_post->liked_message    =           "liked by ".$lastest_like->username;
-                    }else {
-                        $all_post->liked_message    =            "liked by ".@$lastest_like->username."and".$total_post_likes-1 ."others.";
-        
-                    }
-                    $all_post->post_comments        =            Post_comments::select('post_comments.*','users.username','users.profile')->join('users', 'post_comments.user_id', '=', 'users.id')->where('post_comments.post_id', '=', $all_post->id)->orderBy('post_comments.id','desc')->take(2)->get();
-                    $postUser                           =          User::where('id', $myId)->first();
-                    $all_post->post_comment_permission  =          $postUser->post_comment_permission;
-                    $all_post->post_like_permission     =           $postUser->post_like_permission;
-        
+
+
+                //check feeling before and after
+                $myId                          =            Auth::id();
+                $before_feeling                =            Feeling::select('name')->where('id', $all_post->feeling_before)->first();
+                $all_post->feeling_before_name =            $before_feeling->name;
+                $feeling_after                 =            Feeling::select('name')->where('id', $all_post->feeling_after)->first();
+                $all_post->feeling_after_name  =           $feeling_after->name;
+                //check is following or not
+                $is_follow                     =          Follow::where(['user_id' => $myId, 'followed_user_id' => $all_post->user_id])->first();
+                if (isset($is_follow) && !empty($is_follow)) {
+                    $all_post->is_follow       =         $is_follow->follow_status;
+                } else {
+                    $all_post->is_follow       =          0;
+                }
+                $total_post_likes              =               Post_like::where('post_id', '=', $all_post->id)->count();
+                $all_post->total_post_likes    =               $total_post_likes;
+                //get total comments
+                $all_post->total_post_comments =               Post_comments::where('post_id', '=', $all_post->id)->count();
+
+                //check is liked or not 
+                $is_liked                      =               Post_like::where('post_id', '=', $all_post->id)->where('user_id', '=', $myId)->count();
+                if ($is_liked > 0) {
+                    $all_post->is_liked        =               1;
+                } else {
+                    $all_post->is_liked        =               0;
+                }
+                $lastest_like                   =            Post_like::select('users.username')->leftJoin('users', 'post_likes.user_id', '=', 'users.id')->where('post_id', '=', $all_post->id)->latest("post_likes.id")->first();
+                if ($total_post_likes == 0) {
+                    $all_post->liked_message    =           "No one liked the post";
+                } elseif ($total_post_likes == 1) {
+                    $all_post->liked_message    =           "liked by " . $lastest_like->username;
+                } else {
+                    $all_post->liked_message    =            "liked by " . @$lastest_like->username . "and" . $total_post_likes - 1 . "others.";
+                }
+                $all_post->post_comments        =              Post_comments::select('post_comments.*', 'users.username', 'users.profile')->join('users', 'post_comments.user_id', '=', 'users.id')->where('post_comments.post_id', '=', $all_post->id)->orderBy('post_comments.id', 'desc')->take(2)->get();
+                $postUser                           =          User::where('id', $myId)->first();
+                $all_post->post_comment_permission  =          $postUser->post_comment_permission;
+                $all_post->post_like_permission     =           $postUser->post_like_permission;
+                $all_post->timeAgo                  =          $all_post->created_at->diffForHumans();
+
                 return $this->sendResponse($all_post, "Post detail!", 200);
             }
         } catch (Exception $e) {
             return $this->sendError(getErrorAsString($e->getMessage()), [], 400);
         }
-     
     }
     #___________________________  G E T    P A R T I C U L A R     P O S T    D E T A I L  ____________________________#
 
 
+    #_________________________ utc to local timetimezone _______________________________________#
+    public function testDate(Request $request)
+    {
+
+    //    $current = Carbon::now();
+        //echo $current;die;
+
+        // $current  = "2022-08-30 13:44:33";
+        $current= Carbon::parse("2022-10-26 06:14:53");
+        echo $current->diffForHumans();die;
+        $time   = Carbon::parse($current)->timezone('Asia/Kolkata')->diffForHumans();
+        echo $time;die;
+        $check=time_elapsed_string($current);
+        echo $check;die;
+        // $current->setTimezone(new DateTimeZone('America/Denver'));
+
+        // on a date column
+        // $time       =   $current->timezone('Asia/Kolkata')->toDateTimeString();
+       
+        // Directly on a Carbon instance 
+      //  $time   = Carbon::parse($current)->timezone('Asia/Kolkata')->diffForHumans();
+
+        //echo $time;
+        //die;
+
+        // echo $current;
 
 
+        // $now = new DateTime;
+        // $ago = new DateTime($datetime);
+        // $diff = $now->diff($ago);
 
+        // $diff->w = floor($diff->d / 7);
+        // $diff->d -= $diff->w * 7;
+
+        // $string = array(
+        //     'y' => 'year',
+        //     'm' => 'month',
+        //     'w' => 'week',
+        //     'd' => 'day',
+        //     'h' => 'hour',
+        //     'i' => 'minute',
+        //     's' => 'second',
+        // );
+        // foreach ($string as $k => &$v) {
+        //     if ($diff->$k) {
+        //         $v = $diff->$k . ' ' . $v . ($diff->$k > 1 ? 's' : '');
+        //     } else {
+        //         unset($string[$k]);
+        //     }
+        // }
+
+        // if (!$full) $string = array_slice($string, 0, 1);
+        // return $string ? implode(', ', $string) . ' ago' : 'just now';
+
+    }
 }
