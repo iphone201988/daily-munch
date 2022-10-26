@@ -314,9 +314,9 @@ class Post_controller extends BaseController
                 $feeling_after                 =            Feeling::select('name')->where('id', $all_post->feeling_after)->first();
                 $all_post->feeling_after_name  =           $feeling_after->name;
                 //check is following or not
-                $is_follow                     =          Follow::where(['user_id' => $myId, 'followed_user_id' => $all_post->user_id])->first();
+                $is_follow                     =            Follow::where(['user_id' => $myId, 'followed_user_id' => $all_post->user_id])->first();
                 if (isset($is_follow) && !empty($is_follow)) {
-                    $all_post->is_follow       =         $is_follow->follow_status;
+                    $all_post->is_follow       =            $is_follow->follow_status;
                 } else {
                     $all_post->is_follow       =          0;
                 }
@@ -340,10 +340,19 @@ class Post_controller extends BaseController
                 } else {
                     $all_post->liked_message    =            "liked by " . @$lastest_like->username . "and" . $total_post_likes - 1 . "others.";
                 }
-                $all_post->post_comments        =              Post_comments::select('post_comments.*', 'users.username', 'users.profile')->join('users', 'post_comments.user_id', '=', 'users.id')->where('post_comments.post_id', '=', $all_post->id)->orderBy('post_comments.id', 'desc')->take(2)->get();
+                $post_comments            =          Post_comments::select('post_comments.*', 'users.username', 'users.profile')->join('users', 'post_comments.user_id', '=', 'users.id')->where('post_comments.post_id', '=', $all_post->id)->orderBy('post_comments.id', 'desc')->take(2)->get();
+                if (isset($post_comments) && !empty($post_comments)) {
+                    for ($i = 0; $i < count($post_comments); $i++) {
+
+                        $post_comments[$i]->timeAgo =        $post_comments[$i]->created_at->diffForHumans();
+                    }   
+                    $all_post->post_comments        =        $post_comments;
+                } else {
+                    $all_post->post_comments        =        array();
+                }
                 $postUser                           =          User::where('id', $myId)->first();
                 $all_post->post_comment_permission  =          $postUser->post_comment_permission;
-                $all_post->post_like_permission     =           $postUser->post_like_permission;
+                $all_post->post_like_permission     =          $postUser->post_like_permission;
                 $all_post->timeAgo                  =          $all_post->created_at->diffForHumans();
 
                 return $this->sendResponse($all_post, "Post detail!", 200);
@@ -359,23 +368,26 @@ class Post_controller extends BaseController
     public function testDate(Request $request)
     {
 
-    //    $current = Carbon::now();
+        //    $current = Carbon::now();
         //echo $current;die;
 
         // $current  = "2022-08-30 13:44:33";
-        $current= Carbon::parse("2022-10-26 06:14:53");
-        echo $current->diffForHumans();die;
+        $current = Carbon::parse("2022-10-26 06:14:53");
+        echo $current->diffForHumans();
+        die;
         $time   = Carbon::parse($current)->timezone('Asia/Kolkata')->diffForHumans();
-        echo $time;die;
-        $check=time_elapsed_string($current);
-        echo $check;die;
+        echo $time;
+        die;
+        $check = time_elapsed_string($current);
+        echo $check;
+        die;
         // $current->setTimezone(new DateTimeZone('America/Denver'));
 
         // on a date column
         // $time       =   $current->timezone('Asia/Kolkata')->toDateTimeString();
-       
+
         // Directly on a Carbon instance 
-      //  $time   = Carbon::parse($current)->timezone('Asia/Kolkata')->diffForHumans();
+        //  $time   = Carbon::parse($current)->timezone('Asia/Kolkata')->diffForHumans();
 
         //echo $time;
         //die;

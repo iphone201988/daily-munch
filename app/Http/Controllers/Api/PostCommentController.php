@@ -81,12 +81,15 @@ class PostCommentController extends BaseController
         //  $checkLike                      =    Post_comments::where(['post_id' => $post_id, 'user_id' => $myId])->first();
         $checkComment                      =    Post_comments::where(['id' => $commentid])->first();
         if (isset($checkComment) && !empty($checkComment)) {
-            $commentResponse['last_comment'] =  $checkComment;
+            $userData                                            =   User::select('username','name','profile')->where('id',$checkComment->user_id);
+            $commentResponse['last_comment']                     =   $checkComment;
+            $commentResponse['last_comment']['name']             =   $userData->name;
+            $commentResponse['last_comment']['username']         =   $userData->username;
+            $commentResponse['last_comment']['profile']          =   $userData->profile;
+
         } else {
             $commentResponse['last_comment']    =   null;
         }
-        $commentResponse['last_comment']['timeAgo']         =   $checkComment->created_at->diffForHumans();
-
         return $commentResponse;
     }
     #________________________________________   C H E C K   P O S T  L I K E    A N  D     I S  L I K E D ______________________________#
