@@ -28,12 +28,16 @@ class PostCommentController extends BaseController
                 $myId                   =              Auth::id();
                 //CHECK POST IS PRESENT OR NOT
                 $checkPost              =              Post::where('id', $request->post_id)->first();
+             
                 if (isset($checkPost) && !empty($checkPost)) {
+                   
                     //CHECK POST TYPE BY USERS
                     $postType           =             User::select('id', 'post_comment_permission', 'post_like_permission', 'account_type')->where('id', $checkPost->user_id)->first();
                     if ($postType->id != $myId) {
+                        
                         //check account 
                         if ($postType->post_comment_permission == 1) {
+                            
                             $postCommment           =       new Post_comments();
                             $postCommment->post_id  =       $request->post_id;
                             $postCommment->comment  =       $request->comment;
@@ -50,6 +54,7 @@ class PostCommentController extends BaseController
                             return $this->sendResponsewithoutData("Private post, You cannot like this post.", 400);
                         }
                     } else {                                // if my post
+                       
                         $postCommment               =       new Post_comments();
                         $postCommment->post_id      =       $request->post_id;
                         $postCommment->comment      =       $request->comment;
@@ -68,6 +73,7 @@ class PostCommentController extends BaseController
                 }
             }
         } catch (Exception $e) {
+           
             return $this->sendError($e->getMessage(), [], 400);
         }
     }
@@ -80,13 +86,13 @@ class PostCommentController extends BaseController
         $commentResponse['totalComments']  =    Post_comments::where(['post_id' => $post_id])->count();
         //  $checkLike                      =    Post_comments::where(['post_id' => $post_id, 'user_id' => $myId])->first();
         $checkComment                      =    Post_comments::where(['id' => $commentid])->first();
+       
         if (isset($checkComment) && !empty($checkComment)) {
-            $userData                                            =   User::select('username','name','profile')->where('id',$checkComment->user_id);
+            $userData                                            =   User::select('username','name','profile')->where('id',$checkComment->user_id)->first();
             $commentResponse['last_comment']                     =   $checkComment;
             $commentResponse['last_comment']['name']             =   $userData->name;
             $commentResponse['last_comment']['username']         =   $userData->username;
             $commentResponse['last_comment']['profile']          =   $userData->profile;
-
         } else {
             $commentResponse['last_comment']    =   null;
         }
