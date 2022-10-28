@@ -73,7 +73,7 @@ class Post_controller extends BaseController
     {
         try {
             //code...
-            $validator                      =               Validator::make($request->all(), ['title' => 'required', 'description' => 'required', 'feeling_before' => 'required', 'feeling_after' => 'required']);
+            $validator                      =               Validator::make($request->all(), ['title' => 'required', 'feeling_before' => 'required', 'feeling_after' => 'required']);
             if ($validator->fails()) {
                 return $this->sendError(getErrorAsString($validator->errors()), [], 400);
             } else {
@@ -83,12 +83,13 @@ class Post_controller extends BaseController
                         return $this->sendError(getErrorAsString($validator->errors()), [], 400);
                     }
                 }
-                # code...
-                $myId                       =               Auth::id();
+                $myId                       =                Auth::id();
                 $send_post                  =                new Post();
                 $send_post->user_id         =                $myId;
                 $send_post->title           =                $request->title;
-                $send_post->description     =                $request->description;
+                if(isset($request->description) && !empty($request->description)){
+                    $send_post->description =                $request->description;
+                }
                 $send_post->feeling_before  =                $request->feeling_before;
                 $send_post->feeling_after   =                $request->feeling_after;
                 if ($send_post->save()) {
@@ -99,7 +100,6 @@ class Post_controller extends BaseController
                         for ($i = 0; $i < count($media); $i++) {
                             // image
                             $media_url                  =              uploadPostMedia($media[$i], 1);
-                            // print_r($media_url);die;
                             if ($media_url['status'] == 200) {
                                 $post_media             =               new Post_media();
                                 //upload media and save in post table

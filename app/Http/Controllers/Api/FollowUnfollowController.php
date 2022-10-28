@@ -28,6 +28,7 @@ class FollowUnfollowController extends BaseController
                 $hasFollowed    =       Follow::where(['user_id' => $myid, 'followed_user_id' => $follwedUid])->first();
 
                 if (isset($hasFollowed) && !empty($hasFollowed)) {
+
                     if ($hasFollowed->follow_status == 1) {
                         $message =       "Unfollow successfully!";
                     } else {
@@ -35,9 +36,10 @@ class FollowUnfollowController extends BaseController
                     }
                     //Do unfollow or unsend request
                     if ($hasFollowed->delete()) {
-                        return $this->sendResponse([], $message, 200);
+                        $followData =   array('follow_status'=>0);
+                        return $this->sendResponse($followData, $message, 200);
                     } else {
-                        return $this->sendResponse([], "Update unsucessfully!", 200);
+                        return $this->sendResponse(null, "Update unsucessfully!", 200);
                     }
                 } else {    // do follow or send request
                     //get user 
@@ -55,15 +57,17 @@ class FollowUnfollowController extends BaseController
                         $pushMessage             =    Auth::user()->name  . " started following you!";
                     }
                     if ($Following->save()) {
+                            //get follow detail
+                        $followData             =    Follow::select('follow_status')->where('id',$Following->id)->first();
                             //send push notification according to type
                         $notifications           =    new Notification();
                         $notifications->user_id  =    $follwedUid;
                         $notifications->by_userid =   $myid;
                         $notifications->message  =    $pushMessage;
                         $notifications->save();
-                        return $this->sendResponse($Following, $follow_message, 200);
+                        return $this->sendResponse($followData, $follow_message, 200);
                     } else {
-                        return $this->sendResponse([], "Not updated!,please try it again!", 400);
+                        return $this->sendResponse(null, "Not updated!,please try it again!", 400);
                     }
                 }
             }
