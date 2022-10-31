@@ -353,7 +353,7 @@ class Post_controller extends BaseController
                 } else {
                     $all_post->post_comments        =        array();
                 }
-                $postUser                           =          User::where('id', $myId)->first();
+                $postUser                           =          User::where('id', $all_post->user_id)->first();
                 $all_post->post_comment_permission  =          $postUser->post_comment_permission;
                 $all_post->post_like_permission     =          $postUser->post_like_permission;
                 $all_post->timeAgo                  =          $all_post->created_at->diffForHumans();
