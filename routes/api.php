@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\FollowUnfollowController;
 use App\Http\Controllers\Api\Post_controller;
 use App\Http\Controllers\Api\LikeUnlikeController;
 use App\Http\Controllers\Api\PostCommentController;
+use App\Http\Controllers\Api\FriendPostController;
+use PHPUnit\TextUI\XmlConfiguration\Group;
 
 /*
 |--------------------------------------------------------------------------
@@ -82,4 +84,8 @@ Route::get('/likes','likes');
 Route::middleware('auth:api')->controller(PostCommentController::class)->group(function(){
 Route::post('/commentOnPost','commentOnPost');
 Route::get('/comments','comments');
+});
+
+Route::middleware('auth:api')->controller(FriendPostController::class)->group(function(){
+Route::get('/friendsPost','friendsPost');
 });

@@ -73,7 +73,7 @@ class Post_controller extends BaseController
     {
         try {
             //code...
-            $validator                      =               Validator::make($request->all(), ['title' => 'required', 'feeling_before' => 'required', 'feeling_after' => 'required']);
+            $validator                      =               Validator::make($request->all(), ['feeling_before' => 'required', 'feeling_after' => 'required']);
             if ($validator->fails()) {
                 return $this->sendError(getErrorAsString($validator->errors()), [], 400);
             } else {
@@ -86,7 +86,10 @@ class Post_controller extends BaseController
                 $myId                       =                Auth::id();
                 $send_post                  =                new Post();
                 $send_post->user_id         =                $myId;
-                $send_post->title           =                $request->title;
+                if(isset($request->title)  && !empty($request->title)){
+                    $send_post->title           =                $request->title;
+                }
+            
                 if(isset($request->description) && !empty($request->description)){
                     $send_post->description =                $request->description;
                 }
@@ -338,7 +341,7 @@ class Post_controller extends BaseController
                 } elseif ($total_post_likes == 1) {
                     $all_post->liked_message    =           "liked by " . $lastest_like->username;
                 } else {
-                    $all_post->liked_message    =            "liked by " . @$lastest_like->username . "and" . $total_post_likes - 1 . "others.";
+                    $all_post->liked_message    =            "liked by " . @$lastest_like->username . " and " . $total_post_likes - 1 . " others.";
                 }
                 $post_comments            =          Post_comments::select('post_comments.*', 'users.username', 'users.profile')->join('users', 'post_comments.user_id', '=', 'users.id')->where('post_comments.post_id', '=', $all_post->id)->orderBy('post_comments.id', 'desc')->take(2)->get();
                 if (isset($post_comments) && !empty($post_comments)) {
