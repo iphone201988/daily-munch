@@ -188,7 +188,7 @@ class Post_controller extends BaseController
 
 
                 //get post user detail
-                $postUser                   =               User::where('id', $myId)->first();
+                $postUser                   =               User::where('id',$user_posts->user_id)->first();
                 $user_posts->post_comment_permission  =     $postUser->post_comment_permission;
                 $user_posts->post_like_permission     =     $postUser->post_like_permission;
                 $user_posts->timeAgo                  =       $postUser->created_at->diffForHumans();
@@ -280,7 +280,7 @@ class Post_controller extends BaseController
                 $all_post->liked_message    =            "liked by " . @$lastest_like->username . "and" . $total_post_likes - 1 . "others.";
             }
             //get post user detail
-            $postUser                           =       User::where('id', $myId)->first();
+            $postUser                           =       User::where('id', $all_post->user_id)->first();
             $all_post->post_comment_permission  =       $postUser->post_comment_permission;
             $all_post->post_like_permission     =       $postUser->post_like_permission;
 
