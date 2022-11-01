@@ -51,6 +51,7 @@ Route::middleware('auth:api')->controller(UserController::class)->group(function
     Route::post('/updateProfile', 'updateProfile');
     Route::get('/getProfile','getProfile');
     Route::get('/getAllUsers','getAllUsers');
+    Route::put('/updateAccountSetting','updateAccountSetting');
 });
 
 

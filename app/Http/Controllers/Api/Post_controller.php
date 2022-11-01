@@ -237,11 +237,32 @@ class Post_controller extends BaseController
         } else {
             $limit                        =           10;
         }
+
+        $user                             =          Auth::user();
+        $myId                             =          Auth::id();
+        \DB::enableQueryLog(); // Enable query log
+
+        $all_post                         =             Post::select('posts.*')->join('users','posts.user_id','=','users.id')
+                                                       
+                                                        ->when(($user->is_see_public_post==2) , function ($query) use($myId){
+                                                            return $query->join('follows','follows.followed_user_id','=','posts.user_id')->where(['follows.user_id' => $myId,'follows.follow_status'=>1]);
+                                                            })
+                                                            ->where(['posts.is_active' => 1,'users.undiscoverable'=>1])
+                                                        ->with(['post_media', 'post_user' => function ($query) {
+                                                                // user_id is required here*
+                                                                $query->select(['id', 'name', 'username', 'profile']);
+                                                        }])->orderBy('posts.id', 'desc')->paginate(10);
+                                                            
+                                                        // dd(\DB::getQueryLog()); // Show results of log
+
+        
         // $all_post                   =           Post::where(['is_active' => 1])->with('post_user')->paginate($limit);
-        $all_post                         =           Post::join('users','posts.user_id','=','users.id')->where(['posts.is_active' => 1,'users.undiscoverable'=>1])->with(['post_media', 'post_user' => function ($query) {
-            // user_id is required here*
-            $query->select(['id', 'name', 'username', 'profile']);
-        }])->orderBy('posts.id', 'desc')->paginate($limit);
+        // $all_post                         =           Post::join('users','posts.user_id','=','users.id')->where(['posts.is_active' => 1,'users.undiscoverable'=>1])->with(['post_media', 'post_user' => function ($query) {
+        //     // user_id is required here*
+        //     $query->select(['id', 'name', 'username', 'profile']);
+        // }])->orderBy('posts.id', 'desc')->paginate($limit);
+        //  return $this->sendResponse($all_post, "Posts!.", 200);
+
 
         $all_post->getCollection()->transform(function ($all_post) {
             //check feeling before and after
@@ -277,7 +298,7 @@ class Post_controller extends BaseController
             } elseif ($total_post_likes == 1) {
                 $all_post->liked_message    =           "liked by " . $lastest_like->username;
             } else {
-                $all_post->liked_message    =            "liked by " . @$lastest_like->username . "and" . $total_post_likes - 1 . "others.";
+                $all_post->liked_message    =            "liked by " . @$lastest_like->username . " and " . $total_post_likes - 1 . " others.";
             }
             //get post user detail
             $postUser                           =       User::where('id', $all_post->user_id)->first();

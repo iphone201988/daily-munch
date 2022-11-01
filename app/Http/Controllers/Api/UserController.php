@@ -93,15 +93,15 @@ class UserController extends BaseController
             }
 
 
-            if(isset($request->is_see_public_post) && !empty($request->is_see_public_post)){
+            if (isset($request->is_see_public_post) && !empty($request->is_see_public_post)) {
                 $user->is_see_public_post =                  $request->is_see_public_post;
             }
 
-            if(isset($request->is_hide_friend_activity) && !empty($request->is_hide_friend_activity)){
+            if (isset($request->is_hide_friend_activity) && !empty($request->is_hide_friend_activity)) {
                 $user->is_hide_friend_activity  =           $request->is_hide_friend_activity;
             }
 
-            if(isset($request->undiscoverable) && !empty($request->undiscoverable)){
+            if (isset($request->undiscoverable) && !empty($request->undiscoverable)) {
                 $user->undiscoverable           =           $request->undiscoverable;
             }
 
@@ -127,12 +127,12 @@ class UserController extends BaseController
                 return $this->sendError(getErrorAsString($validator->errors()), [], 400);
             } else {
                 $myId                           =                       Auth::id();
-                if($request->userid!=$myId){
-                    $user                       =                   User::Where(['id' => $request->userid, 'is_active' => 1,'undiscoverable'=>1])->first();
-                }else{
+                if ($request->userid != $myId) {
+                    $user                       =                   User::Where(['id' => $request->userid, 'is_active' => 1, 'undiscoverable' => 1])->first();
+                } else {
                     $user                       =                   User::Where(['id' => $request->userid, 'is_active' => 1])->first();
                 }
-               
+
                 return $this->sendResponse($user, "User Profile!", 200);
             }
         } catch (Exception $e) {
@@ -156,7 +156,7 @@ class UserController extends BaseController
                 ->when($request->has('search'), function ($query) use ($request) {
                     $query->where('username', 'LIKE', '%' . $request->search . '%');
                 })
-                ->where('undiscoverable',1)  //users should be discoverable
+                ->where('undiscoverable', 1)  //users should be discoverable
                 ->paginate($limit);
 
             return $this->sendResponse($users, "User Profile!", 200);
@@ -167,7 +167,33 @@ class UserController extends BaseController
     #__________________________________ G E T      A L L     U S E R  _________________________________#
 
 
-
-
+    #________________________________  C H A N G E         A C C C O U N T    S E T T I N G  __________________________________#
+    public function updateAccountSetting(Request $request)
+    {
+        try {
+            $validator                              =               Validator::make($request->all(), ['is_turn_off_feed'=>'required']);
+            if ($validator->fails()) {
+                return $this->sendError(getErrorAsString($validator->errors()), [], 400);
+            } else {
+                $myId                                     =        Auth::id();
+                if ($request->is_turn_off_feed == 2) {
+                    $userSetting                          =        User::find($myId);
+                    // dd($userSetting);
+                    $userSetting->is_see_public_post      =         2; //2 means not to see the public post
+                    $userSetting->account_type            =         2; //2 means private account
+                    $userSetting->is_hide_friend_activity =         2; //2 means hide firend activity
+                    $userSetting->undiscoverable          =         2;  //no other can search 
+                    if ($userSetting->save()) {
+                        return response()->json(['status' => 200, 'message' => "Turn off feed successfully!"], 200);
+                    } else {
+                        return response()->json(['status' => 400, 'message' => "Not updateds!"], 400);
+                    }
+                }
+            }
+        } catch (Exception $e) {
+            return $this->sendError($e->getMessage(), [], 400);
+        }
+    }
+    #________________________________  C H A N G E         A C C C O U N T    S E T T I N G  __________________________________#
 
 }
