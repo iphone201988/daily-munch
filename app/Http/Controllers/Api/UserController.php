@@ -92,6 +92,19 @@ class UserController extends BaseController
                 $user->account_type       =                 $request->account_type;
             }
 
+
+            if(isset($request->is_see_public_post) && !empty($request->is_see_public_post)){
+                $user->is_see_public_post =                  $request->is_see_public_post;
+            }
+
+            if(isset($request->is_hide_friend_activity) && !empty($request->is_hide_friend_activity)){
+                $user->is_hide_friend_activity  =           $request->is_hide_friend_activity;
+            }
+
+            if(isset($request->undiscoverable) && !empty($request->undiscoverable)){
+                $user->undiscoverable           =           $request->undiscoverable;
+            }
+
             if ($user->save()) {
                 //update profile with 1
                 User::where('id', $user_id)->update(['Is_profile_completed' => 1]);
