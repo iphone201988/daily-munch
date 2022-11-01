@@ -122,11 +122,17 @@ class UserController extends BaseController
     public function getProfile(Request $request)
     {
         try {
-            $validator                     =                     Validator::make($request->all(), ['userid' => 'required']);
+            $validator                          =                     Validator::make($request->all(), ['userid' => 'required']);
             if ($validator->fails()) {
                 return $this->sendError(getErrorAsString($validator->errors()), [], 400);
             } else {
-                $user                       =                   User::Where(['id' => $request->userid, 'is_active' => 1])->first();
+                $myId                           =                       Auth::id();
+                if($request->userid!=$myId){
+                    $user                       =                   User::Where(['id' => $request->userid, 'is_active' => 1,'undiscoverable'=>1])->first();
+                }else{
+                    $user                       =                   User::Where(['id' => $request->userid, 'is_active' => 1])->first();
+                }
+               
                 return $this->sendResponse($user, "User Profile!", 200);
             }
         } catch (Exception $e) {
@@ -150,6 +156,7 @@ class UserController extends BaseController
                 ->when($request->has('search'), function ($query) use ($request) {
                     $query->where('username', 'LIKE', '%' . $request->search . '%');
                 })
+                ->where('undiscoverable',1)  //users should be discoverable
                 ->paginate($limit);
 
             return $this->sendResponse($users, "User Profile!", 200);

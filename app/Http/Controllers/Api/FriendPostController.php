@@ -133,6 +133,9 @@ class FriendPostController extends BaseController
     public function followerFollowings($myId,$search,$limit)
     {
         try {
+
+            // \DB::enableQueryLog(); // Enable query log
+
             $followerFollowings                 =               Follow::join('users as U', function() {})
                                                                 ->whereRaw('(CASE
                                                                         WHEN user_id = ' . $myId . ' THEN followed_user_id = U.id
@@ -143,7 +146,10 @@ class FriendPostController extends BaseController
                                                                     $query->where('user_id', "=",  $myId );
                                                                     $query->orWhere('followed_user_id', "=",  $myId);
                                                                 })
+                                                                ->where('U.username', 'like', "%$search%")
                                                                 ->paginate($limit);
+                                                                // dd(\DB::getQueryLog()); // Show results of log
+
                                                                 $followerFollowings->getCollection()->transform(function ($followerFollowings,$myId) {
                                                               
 

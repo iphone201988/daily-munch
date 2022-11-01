@@ -238,10 +238,10 @@ class Post_controller extends BaseController
             $limit                        =           10;
         }
         // $all_post                   =           Post::where(['is_active' => 1])->with('post_user')->paginate($limit);
-        $all_post                         =           Post::where(['is_active' => 1])->with(['post_media', 'post_user' => function ($query) {
+        $all_post                         =           Post::join('users','posts.user_id','=','users.id')->where(['posts.is_active' => 1,'users.undiscoverable'=>1])->with(['post_media', 'post_user' => function ($query) {
             // user_id is required here*
             $query->select(['id', 'name', 'username', 'profile']);
-        }])->orderBy('id', 'desc')->paginate($limit);
+        }])->orderBy('posts.id', 'desc')->paginate($limit);
 
         $all_post->getCollection()->transform(function ($all_post) {
             //check feeling before and after
