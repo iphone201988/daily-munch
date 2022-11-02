@@ -240,7 +240,7 @@ class Post_controller extends BaseController
 
         $user                             =          Auth::user();
         $myId                             =          Auth::id();
-        \DB::enableQueryLog(); // Enable query log
+        // \DB::enableQueryLog(); // Enable query log
 
         $all_post                         =             Post::select('posts.*')->join('users','posts.user_id','=','users.id')
                                                        

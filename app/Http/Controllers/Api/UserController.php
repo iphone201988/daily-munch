@@ -182,11 +182,20 @@ class UserController extends BaseController
                     $userSetting->is_see_public_post      =         2; //2 means not to see the public post
                     $userSetting->account_type            =         2; //2 means private account
                     $userSetting->is_hide_friend_activity =         2; //2 means hide firend activity
-                    $userSetting->undiscoverable          =         2;  //no other can search 
+                    // $userSetting->undiscoverable          =         2;  //no other can search 
                     if ($userSetting->save()) {
                         return response()->json(['status' => 200, 'message' => "Turn off feed successfully!"], 200);
                     } else {
-                        return response()->json(['status' => 400, 'message' => "Not updateds!"], 400);
+                        return response()->json(['status' => 400, 'message' => "Not updated!"], 400);
+                    }
+                }elseif ($request->is_turn_off_feed == 1) {
+
+                    $userSetting                          =        User::find($myId);
+                    $userSetting->undiscoverable          =         2;  //no other can search 
+                    if ($userSetting->save()) {
+                        return response()->json(['status' => 200, 'message' => "Undiscoverable status update successfully!"], 200);
+                    } else {
+                        return response()->json(['status' => 400, 'message' => "Not updated!"], 400);
                     }
                 }
             }

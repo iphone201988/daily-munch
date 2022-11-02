@@ -52,18 +52,21 @@ class FriendPostController extends BaseController
     public function friendPosts($myId, $limit)
     {
         try {
-            $friendPosts            =       Post::join('follows', 'follows.followed_user_id', '=', 'posts.user_id')
-            ->join('users', 'users.id', '=', 'posts.user_id')
-            ->where('follows.user_id', $myId)
-            ->where('follows.follow_status', 1)   // they should be friends not request 
-            ->where('users.account_type', 1)     //account shoulf be public
-            ->with(['post_media', 'post_user' => function ($query) {
-                // user_id is required here*
-                $query->select(['id', 'name', 'username', 'profile']);
-            }])
-            ->select('posts.*',)
-            ->orderBy('posts.id', 'desc')
-            ->paginate($limit);
+
+            $friendPosts                    =       Post::join('follows', 'follows.followed_user_id', '=', 'posts.user_id')
+                                                    ->join('users', 'users.id', '=', 'posts.user_id')
+                                                    ->where('follows.user_id', $myId)
+                                                    ->where('follows.follow_status', 1)   // they should be friends not request 
+                                                    // ->where('users.account_type', 1)     //account shoulf be public
+                                                    ->where('users.is_hide_friend_activity',1)
+                                                    ->where('users.undiscoverable',1)
+                                                    ->with(['post_media', 'post_user' => function ($query) {
+                                                        // user_id is required here*
+                                                        $query->select(['id', 'name', 'username', 'profile']);
+                                                    }])
+                                                    ->select('posts.*',)
+                                                    ->orderBy('posts.id', 'desc')
+                                                    ->paginate($limit);
 
             $friendPosts->getCollection()->transform(function ($friendPosts) {
             //check feeling before and after
@@ -147,6 +150,9 @@ class FriendPostController extends BaseController
                                                                     $query->orWhere('followed_user_id', "=",  $myId);
                                                                 })
                                                                 ->where('U.username', 'like', "%$search%")
+                                                                ->where('follows.follow_status', 1)   // they should be friends not request 
+                                                                ->where('users.is_hide_friend_activity',1)
+                                                                ->where('users.undiscoverable',1)
                                                                 ->paginate($limit);
                                                                 // dd(\DB::getQueryLog()); // Show results of log
 
