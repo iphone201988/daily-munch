@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Api\BaseController;
 use Illuminate\Support\Facades\Auth;
 use App\Models\User;
+use App\Models\Follow;
 use Exception;
 use Illuminate\Support\Facades\Validator;
 use PhpParser\Node\Stmt\Catch_;
@@ -126,13 +127,20 @@ class UserController extends BaseController
             if ($validator->fails()) {
                 return $this->sendError(getErrorAsString($validator->errors()), [], 400);
             } else {
-                $myId                           =                       Auth::id();
+                $myId                           =                    Auth::id();
                 if ($request->userid != $myId) {
                     $user                       =                   User::Where(['id' => $request->userid, 'is_active' => 1, 'undiscoverable' => 1])->first();
                 } else {
                     $user                       =                   User::Where(['id' => $request->userid, 'is_active' => 1])->first();
                 }
 
+                $is_follow                      =                  Follow::where(['user_id' => $myId, 'followed_user_id' => $request->userid])->first();
+                if (isset($is_follow) && !empty($is_follow)) {
+                    $user->is_follow            =               $is_follow->follow_status;
+                } else {
+                    $user->is_follow            =                   0;
+                }
+                //get total likes
                 return $this->sendResponse($user, "User Profile!", 200);
             }
         } catch (Exception $e) {
@@ -159,6 +167,17 @@ class UserController extends BaseController
                 ->where('undiscoverable', 1)  //users should be discoverable
                 ->paginate($limit);
 
+                $users->getCollection()->transform(function($users){
+                    $myuser_id              =           Auth::id();
+
+                    $is_follow              =           Follow::where(['user_id' => $myuser_id, 'followed_user_id' => $users->id])->first();
+                    if (isset($is_follow) && !empty($is_follow)) {
+                        $users->is_follow   =          $is_follow->follow_status;
+                    } else {
+                        $users->is_follow   =          0;
+                    }
+                    return $users;
+                });
             return $this->sendResponse($users, "User Profile!", 200);
         } catch (Exception $e) {
             return $this->sendError($e->getMessage(), [], 400);

@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\LikeUnlikeController;
 use App\Http\Controllers\Api\PostCommentController;
 use App\Http\Controllers\Api\FriendPostController;
 use PHPUnit\TextUI\XmlConfiguration\Group;
+use App\Http\Controllers\Api\NotificationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -89,4 +90,8 @@ Route::get('/comments','comments');
 
 Route::middleware('auth:api')->controller(FriendPostController::class)->group(function(){
 Route::get('/friendsPost','friendsPost');
+});
+
+Route::middleware('auth:api')->controller(NotificationController::class)->group(function(){
+    Route::get('/notifications','notifications');
 });

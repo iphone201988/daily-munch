@@ -151,8 +151,8 @@ class FriendPostController extends BaseController
                                                                 })
                                                                 ->where('U.username', 'like', "%$search%")
                                                                 ->where('follows.follow_status', 1)   // they should be friends not request 
-                                                                ->where('users.is_hide_friend_activity',1)
-                                                                ->where('users.undiscoverable',1)
+                                                                ->where('U.is_hide_friend_activity',1)
+                                                                ->where('U.undiscoverable',1)
                                                                 ->paginate($limit);
                                                                 // dd(\DB::getQueryLog()); // Show results of log
 
