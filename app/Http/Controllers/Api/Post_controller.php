@@ -162,7 +162,7 @@ class Post_controller extends BaseController
             }
 
             $myId                           =               Auth::id();
-            $user_posts                     =               Post::select('posts.*', 'f1.name as feeling_before_name', 'f2.name as feeling_after_name')->join('feelings as f1', 'posts.feeling_before', '=', 'f1.id')->join('feelings as f2', 'posts.feeling_after', '=', 'f2.id')->where('posts.user_id', '=', $request->userid)->with(['post_media'])->orderBy('id', 'desc')->paginate($limit);
+            $user_posts                     =               Post::select('posts.*', 'f1.name as feeling_before_name', 'f2.name as feeling_after_name')->join('feelings as f1', 'posts.feeling_before', '=', 'f1.id')->join('feelings as f2', 'posts.feeling_after', '=', 'f2.id')->where('posts.user_id', '=', $request->userid)->where('posts.is_active', '=', 1)->with(['post_media'])->orderBy('id', 'desc')->paginate($limit);
 
             $user_posts->getCollection()->transform(function ($user_posts) {
                 //check feeling before and after
@@ -447,4 +447,40 @@ class Post_controller extends BaseController
         // return $string ? implode(', ', $string) . ' ago' : 'just now';
 
     }
+
+
+    #_______________________________ D E L E T E       P O S T  __________________________________#
+    public function deletePost(Request $request)
+    {
+        try {
+            $validator                         =            Validator::make($request->all(),['post_id'=>'required']);
+            if ($validator->fails()) {
+                return $this->sendError(getErrorAsString($validator->errors()), [], 400);
+            }else {
+                $myId                           =           Auth::id();
+                //dd($myId);
+                $post                           =           Post::where(['id'=>$request->post_id,'is_active'=>1])->first();
+                if(isset($post) && !empty($post)){
+                    if($post->user_id==$myId){
+                        $post->is_active        =       0;
+                        if($post->save()){
+                            return $this->sendResponsewithoutData("Post  deleted successfully!", 200);
+
+                        }else{
+                            return $this->sendResponsewithoutData("Post  not deleted!", 400);
+                        }
+                    }else{
+                        return $this->sendResponsewithoutData("You are not authorized to delete the post!", 400);
+                    }
+                }else{
+                    return $this->sendResponsewithoutData("Invalid post!", 400);
+
+                }
+            }
+        } catch (Exception $e) {
+            return $this->sendError(getErrorAsString($e->getMessage()), [], 400);
+
+        }
+    }
+    #_______________________________ D E L E T E       P O S T  __________________________________#
 }

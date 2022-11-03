@@ -66,13 +66,15 @@ Route::middleware('auth:api')->controller(Post_controller::class)->group(functio
     Route::get('/getUserPost','getUserPost');
     Route::get('/posts','posts');
     Route::get('/getPostDetail','getPostDetail');
-Route::post('/testDate','testDate');
+    Route::post('/testDate','testDate');
+    Route::delete('/deletePost','deletePost');
     
     
 });
 
 Route::middleware('auth:api')->controller(FollowUnfollowController::class)->group(function(){
 Route::post('/followUnfollow','followUnfollow');
+Route::put('/acceptDeclineFollowRequest','acceptDeclineFollowRequest');
 });
 
 Route::middleware('auth:api')->controller(LikeUnlikeController::class)->group(function(){

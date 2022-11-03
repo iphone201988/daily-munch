@@ -27,7 +27,7 @@ class NotificationController extends BaseController
             }
             $myId                   =               Auth::id();     
             $notifications         =               Notification::select('notifications.*','u.username','u.name','u.profile')->join('users as u','u.id','=','notifications.by_userid')->where('user_id',$myId)->paginate($limit);
-            return $this->sendResponse($notifications, "Comments!", 200);
+            return $this->sendResponse($notifications, "Notification!", 200);
 
         } catch (Exception $e) {
             return $this->sendError($e->getMessage(), [], 400);

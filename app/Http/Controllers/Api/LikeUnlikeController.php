@@ -10,6 +10,7 @@ use App\Models\Post;
 use App\Models\Post_like;
 use App\Models\User;
 use App\Models\Follow;
+use App\Models\Notification;
 use Exception;
 use App\Http\Controllers\Api\BaseController;
 use PhpParser\Node\Stmt\Catch_;
@@ -51,6 +52,15 @@ class LikeUnlikeController extends BaseController
                                 $newPost->user_id =           $myId;
                                 if ($newPost->save()) {
                                     //get total like count
+
+                                    $pushMessage             =    Auth::user()->name  . " liked your post!";
+                                    #SEND NOTIFICATION
+                                    $notifications           =    new Notification();
+                                    $notifications->user_id  =    $checkPost->user_id;
+                                    $notifications->by_userid =   $myId;
+                                    $notifications->message  =    $pushMessage;
+                                    $notifications->notification_type   =   1;
+                                    $notifications->save();
                                     $likeResponse    =             $this->checkLIkeIsLiked($request->post_id, $myId);
                                     return $this->sendResponse($likeResponse, "Post  like successfully!", 200);
                                 } else {

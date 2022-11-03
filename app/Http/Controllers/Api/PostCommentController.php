@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\Post;
 use App\Models\Post_like;
 use App\Models\User;
+use App\Models\Notification;
 use Exception;
 use App\Models\Post_comments;
 use App\Http\Controllers\Api\BaseController;
@@ -44,6 +45,16 @@ class PostCommentController extends BaseController
                             $postCommment->comment_type =   $request->comment_type;
                             $postCommment->user_id  =       $myId;
                             if ($postCommment->save()) {
+
+                                $pushMessage             =    Auth::user()->name  . " comment on your post!";
+                                #SEND NOTIFICATION
+                                $notifications           =    new Notification();
+                                $notifications->user_id  =    $checkPost->user_id;
+                                $notifications->by_userid =   $myId;
+                                $notifications->message  =    $pushMessage;
+                                $notifications->notification_type   =   2; //2 for comment type
+                                $notifications->specail_id=    $request->post_id; // post id
+                                $notifications->save();
                                 $commentId              =       $postCommment->id;
                                 $lastComment            =       $this->totalCommentsLastComment($request->post_id, $myId, $commentId);
                                 return $this->sendResponse($lastComment, "Comment on post successfully!", 200);
@@ -129,9 +140,6 @@ class PostCommentController extends BaseController
         }
     }
     #________________________________________   C H E C K   P O S T  L I K E    A N  D     I S  L I K E D ______________________________#
-
-
-
 
 
 
