@@ -52,6 +52,7 @@ class PostCommentController extends BaseController
                                 $notifications->user_id  =    $postType->id;
                                 $notifications->by_userid =   $myId;
                                 $notifications->message  =    $pushMessage;
+                                $notifications->post_comment  = $request->comment;
                                 $notifications->notification_type   =   2; //2 for comment type
                                 $notifications->specail_id=    $request->post_id; // post id
                                 $notifications->save();

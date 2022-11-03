@@ -86,11 +86,11 @@ class Post_controller extends BaseController
                 $myId                       =                Auth::id();
                 $send_post                  =                new Post();
                 $send_post->user_id         =                $myId;
-                if(isset($request->title)  && !empty($request->title)){
+                if (isset($request->title)  && !empty($request->title)) {
                     $send_post->title           =                $request->title;
                 }
-            
-                if(isset($request->description) && !empty($request->description)){
+
+                if (isset($request->description) && !empty($request->description)) {
                     $send_post->description =                $request->description;
                 }
                 $send_post->feeling_before  =                $request->feeling_before;
@@ -188,7 +188,7 @@ class Post_controller extends BaseController
 
 
                 //get post user detail
-                $postUser                   =               User::where('id',$user_posts->user_id)->first();
+                $postUser                   =               User::where('id', $user_posts->user_id)->first();
                 $user_posts->post_comment_permission  =     $postUser->post_comment_permission;
                 $user_posts->post_like_permission     =     $postUser->post_like_permission;
                 $user_posts->timeAgo                  =       $postUser->created_at->diffForHumans();
@@ -242,20 +242,20 @@ class Post_controller extends BaseController
         $myId                             =          Auth::id();
         // \DB::enableQueryLog(); // Enable query log
 
-        $all_post                         =             Post::select('posts.*')->join('users','posts.user_id','=','users.id')
-                                                       
-                                                        ->when(($user->is_see_public_post==2) , function ($query) use($myId){
-                                                            return $query->join('follows','follows.followed_user_id','=','posts.user_id')->where(['follows.user_id' => $myId,'follows.follow_status'=>1]);
-                                                            })
-                                                            ->where(['posts.is_active' => 1,'users.undiscoverable'=>1])
-                                                        ->with(['post_media', 'post_user' => function ($query) {
-                                                                // user_id is required here*
-                                                                $query->select(['id', 'name', 'username', 'profile']);
-                                                        }])->orderBy('posts.id', 'desc')->paginate(10);
-                                                            
-                                                        // dd(\DB::getQueryLog()); // Show results of log
+        $all_post                         =             Post::select('posts.*')->join('users', 'posts.user_id', '=', 'users.id')
 
-        
+            ->when(($user->is_see_public_post == 2), function ($query) use ($myId) {
+                return $query->join('follows', 'follows.followed_user_id', '=', 'posts.user_id')->where(['follows.user_id' => $myId, 'follows.follow_status' => 1]);
+            })
+            ->where(['posts.is_active' => 1, 'users.undiscoverable' => 1])
+            ->with(['post_media', 'post_user' => function ($query) {
+                // user_id is required here*
+                $query->select(['id', 'name', 'username', 'profile']);
+            }])->orderBy('posts.id', 'desc')->paginate(10);
+
+        // dd(\DB::getQueryLog()); // Show results of log
+
+
         // $all_post                   =           Post::where(['is_active' => 1])->with('post_user')->paginate($limit);
         // $all_post                         =           Post::join('users','posts.user_id','=','users.id')->where(['posts.is_active' => 1,'users.undiscoverable'=>1])->with(['post_media', 'post_user' => function ($query) {
         //     // user_id is required here*
@@ -369,7 +369,7 @@ class Post_controller extends BaseController
                     for ($i = 0; $i < count($post_comments); $i++) {
 
                         $post_comments[$i]->timeAgo =        $post_comments[$i]->created_at->diffForHumans();
-                    }   
+                    }
                     $all_post->post_comments        =        $post_comments;
                 } else {
                     $all_post->post_comments        =        array();
@@ -453,33 +453,30 @@ class Post_controller extends BaseController
     public function deletePost(Request $request)
     {
         try {
-            $validator                         =            Validator::make($request->all(),['post_id'=>'required']);
+            $validator                         =            Validator::make($request->all(), ['post_id' => 'required']);
             if ($validator->fails()) {
                 return $this->sendError(getErrorAsString($validator->errors()), [], 400);
-            }else {
+            } else {
                 $myId                           =           Auth::id();
                 //dd($myId);
-                $post                           =           Post::where(['id'=>$request->post_id,'is_active'=>1])->first();
-                if(isset($post) && !empty($post)){
-                    if($post->user_id==$myId){
+                $post                           =           Post::where(['id' => $request->post_id, 'is_active' => 1])->first();
+                if (isset($post) && !empty($post)) {
+                    if ($post->user_id == $myId) {
                         $post->is_active        =       0;
-                        if($post->save()){
+                        if ($post->save()) {
                             return $this->sendResponsewithoutData("Post  deleted successfully!", 200);
-
-                        }else{
+                        } else {
                             return $this->sendResponsewithoutData("Post  not deleted!", 400);
                         }
-                    }else{
+                    } else {
                         return $this->sendResponsewithoutData("You are not authorized to delete the post!", 400);
                     }
-                }else{
+                } else {
                     return $this->sendResponsewithoutData("Invalid post!", 400);
-
                 }
             }
         } catch (Exception $e) {
             return $this->sendError(getErrorAsString($e->getMessage()), [], 400);
-
         }
     }
     #_______________________________ D E L E T E       P O S T  __________________________________#
@@ -490,15 +487,15 @@ class Post_controller extends BaseController
     {
         try {
             $myId                       =               Auth::id();
-            $postDates                  =               Post::select( DB::raw("(DATE_FORMAT(created_at, '%Y-%m-%d')) as post_date"))->where(['user_id'=>$myId,'is_active'=>1])->groupBy(DB::raw("DATE_FORMAT(created_at, '%Y-%m-%d')"))->orderBy('created_at','desc')->paginate(10);
-            $postDates->getCollection()->transform(function($postDates){
+            $postDates                  =               Post::select(DB::raw("(DATE_FORMAT(created_at, '%Y-%m-%d')) as post_date"))->where(['user_id' => $myId, 'is_active' => 1])->groupBy(DB::raw("DATE_FORMAT(created_at, '%Y-%m-%d')"))->orderBy('created_at', 'desc')->paginate(10);
+            $postDates->getCollection()->transform(function ($postDates) {
                 $today_date     =   Carbon::now()->format('Y-m-d');
                 $myId                                       =               Auth::id();
-                $user_posts                                 =               Post::select('posts.*', 'f1.name as feeling_before_name', 'f2.name as feeling_after_name')->join('feelings as f1', 'posts.feeling_before', '=', 'f1.id')->join('feelings as f2', 'posts.feeling_after', '=', 'f2.id')->where('posts.user_id', '=',$myId)->where('posts.is_active', '=', 1)->whereDate('posts.created_at',$postDates->post_date)->with(['post_media'])->orderBy('id', 'desc')->get();
-                if($postDates->post_date ==$today_date){
-                    $postDates->post_date="Today";
+                $user_posts                                 =               Post::select('posts.*', 'f1.name as feeling_before_name', 'f2.name as feeling_after_name')->join('feelings as f1', 'posts.feeling_before', '=', 'f1.id')->join('feelings as f2', 'posts.feeling_after', '=', 'f2.id')->where('posts.user_id', '=', $myId)->where('posts.is_active', '=', 1)->whereDate('posts.created_at', $postDates->post_date)->with(['post_media'])->orderBy('id', 'desc')->get();
+                if ($postDates->post_date == $today_date) {
+                    $postDates->post_date = "Today";
                 }
-                for ($i=0; $i <count($user_posts) ; $i++) { 
+                for ($i = 0; $i < count($user_posts); $i++) {
                     $user_posts[$i]->total_post_likes       =               Post_like::where('post_id', '=', $user_posts[$i]->id)->count();
                     //get total comments
                     $user_posts[$i]->total_post_comments    =               Post_comments::where('post_id', '=', $user_posts[$i]->id)->count();
@@ -508,13 +505,13 @@ class Post_controller extends BaseController
                     } else {
                         $user_posts[$i]->is_liked           =               0;
                     }
-                    $postUser                               =               User::where('id',$myId)->first();
+                    $postUser                               =               User::where('id', $myId)->first();
                     $user_posts[$i]->post_comment_permission    =               $postUser->post_comment_permission;
                     $user_posts[$i]->post_like_permission       =               $postUser->post_like_permission;
                     $user_posts[$i]->timeAgo                    =               $postUser->created_at->diffForHumans();
                     # code...
                 }
-                $postDates->post_data=$user_posts;
+                $postDates->post_data = $user_posts;
                 return $postDates;
             });
             return $this->sendResponse($postDates, "Post detail!", 200);
@@ -523,4 +520,90 @@ class Post_controller extends BaseController
         }
     }
     #__________________________________ G E T    M Y   A L L      P O S T ________________________________________#
+
+
+
+    #________________________________  E D I T       P O S T    _____________________________________#
+    public function editPost(Request $request)
+    {
+        try {
+            $validator                              =               Validator::make($request->all(), ['post_id' => 'required']);
+            if ($validator->fails()) {
+                return $this->sendError(getErrorAsString($validator->errors()), [], 400);
+            } else {
+                $postId                              =               $request->post_id;
+                $myId                                =                Auth::id();
+                $getPost                             =                Post::find($postId);
+                if(isset($getPost) && !empty($getPost)){
+                    if($getPost->user_id==$myId){
+                        if (isset($request->title)  && !empty($request->title)) {
+                            $getPost->title           =                $request->title;
+                        }
+                        if (isset($request->description) && !empty($request->description)) {
+                            $getPost->description     =                $request->description;
+                        }
+                        if (isset($request->feeling_before) && !empty($request->feeling_before)) {
+                            $getPost->feeling_before  =                $request->feeling_before;
+                        }
+                        if (isset($request->feeling_after) && !empty($request->feeling_after)) {
+                            $getPost->feeling_after   =                $request->feeling_after;
+                        }
+                        // if ($getPost->save()) {
+                        //     //check media
+                        //     if (isset($request->media) && !empty($request->media)) {
+                        //         $media              =                $request->file('media');
+                        //         for ($i = 0; $i < count($media); $i++) {
+                        //             // image
+                        //             $media_url                  =              uploadPostMedia($media[$i], 1);
+                        //             if ($media_url['status'] == 200) {
+                        //                 $post_media             =               new Post_media();
+                        //                 //upload media and save in post table
+                        //                 $post_media->post_id    =               $post_id;
+                        //                 $post_media->media_type =               1;
+                        //                 $post_media->media_url  =               $media_url['message'];
+                        //                 $post_media->save();
+                        //             }
+                        //         }
+                        //     }
+        
+                        //     if (isset($request->video) && !empty($request->video)) {
+                        //         $video                          =                $request->file('video');
+                        //         $validator                      =                Validator::make($request->all(), ['thumbnail' => 'required']);
+                        //         $thumbnail                       =               $request->file('thumbnail');
+                        //         for ($i = 0; $i < count($video); $i++) {
+                        //             // image
+                        //             $thumbnailType              =                5;
+                        //             $media_type                 =                2;
+                        //             $media_url                  =                uploadPostMedia($video[$i], $media_type);
+                        //             $thumbnail_url              =                uploadPostMedia($thumbnail[$i], $thumbnailType);
+                        //             // print_r($media_url);die;
+                        //             if ($media_url['status'] == 200 && $thumbnail_url['status'] == 200) {
+                        //                 $post_media             =               new Post_media();
+                        //                 //upload media and save in post table
+                        //                 $post_media->post_id    =               $post_id;
+                        //                 $post_media->media_type =               $media_type;
+                        //                 $post_media->media_url  =               $media_url['message'];
+                        //                 $post_media->media_thumbnail  =         $thumbnail_url['message'];
+                        //                 $post_media->save();
+                        //             }
+                        //         }
+                        //     }
+                        //     return $this->sendResponsewithoutData("Post  uploaded successfully!", 200);
+                        // } else {
+                        //     return $this->sendResponsewithoutData("Post not uploaded successfully!", 400);
+                        // }
+                  
+
+                    }else{
+                        return $this->sendResponsewithoutData("You are not authorized!", 400);
+                    }
+                }else{
+                    return $this->sendResponsewithoutData("Invalid post!", 400);
+                }
+            }
+        } catch (Exception $e) {
+            return $this->sendError(getErrorAsString($e->getMessage()), [], 400);
+        }
+    }
+    #________________________________  E D I T       P O S T    _____________________________________#
 }

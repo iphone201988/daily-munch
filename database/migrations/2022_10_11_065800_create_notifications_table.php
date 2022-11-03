@@ -17,7 +17,7 @@ class CreateNotificationsTable extends Migration
             $table->id();
             $table->bigInteger('user_id')->comment('userid to whom notificaions will be shown');
             $table->bigInteger('by_userid')->comment('notificatoin created by userid');
-            $table->bigInteger('specail_id')->nullable();
+            $table->bigInteger('specail_id')->nullable()->comment('if notification_type =1 then post_id, if 2:if notification_type =3 then post_id');
             $table->text('message')->nullable();
             $table->tinyInteger('status')->default(1)->comment('1:active,0:inactive');
             $table->tinyInteger('notification_seen')->default(0)->comment('0:not seen,1:seen'); 

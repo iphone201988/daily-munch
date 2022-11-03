@@ -29,7 +29,7 @@ class AddNotificationTypeToNotificationsTable extends Migration
     {
         Schema::table('notifications', function (Blueprint $table) {
             //
-            $table->dropColumn('notification_type');
+            $table->dropColumn('notification_type')->comment('1 like,2 comment,3 follow ,4 follow request');
 
         });
     }
