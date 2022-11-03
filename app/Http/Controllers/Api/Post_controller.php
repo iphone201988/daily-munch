@@ -483,4 +483,44 @@ class Post_controller extends BaseController
         }
     }
     #_______________________________ D E L E T E       P O S T  __________________________________#
+
+
+    #__________________________________ G E T    M Y   A L L      P O S T ________________________________________#
+    public function myFoodBlogs(Request $request)
+    {
+        try {
+            $myId                       =               Auth::id();
+            $postDates                  =               Post::select( DB::raw("(DATE_FORMAT(created_at, '%Y-%m-%d')) as post_date"))->where(['user_id'=>$myId,'is_active'=>1])->groupBy(DB::raw("DATE_FORMAT(created_at, '%Y-%m-%d')"))->orderBy('created_at','desc')->paginate(10);
+            $postDates->getCollection()->transform(function($postDates){
+                $today_date     =   Carbon::now()->format('Y-m-d');
+                $myId                                       =               Auth::id();
+                $user_posts                                 =               Post::select('posts.*', 'f1.name as feeling_before_name', 'f2.name as feeling_after_name')->join('feelings as f1', 'posts.feeling_before', '=', 'f1.id')->join('feelings as f2', 'posts.feeling_after', '=', 'f2.id')->where('posts.user_id', '=',$myId)->where('posts.is_active', '=', 1)->whereDate('posts.created_at',$postDates->post_date)->with(['post_media'])->orderBy('id', 'desc')->get();
+                if($postDates->post_date ==$today_date){
+                    $postDates->post_date="Today";
+                }
+                for ($i=0; $i <count($user_posts) ; $i++) { 
+                    $user_posts[$i]->total_post_likes       =               Post_like::where('post_id', '=', $user_posts[$i]->id)->count();
+                    //get total comments
+                    $user_posts[$i]->total_post_comments    =               Post_comments::where('post_id', '=', $user_posts[$i]->id)->count();
+                    $is_liked                               =               Post_like::where('post_id', '=', $user_posts[$i]->id)->where('user_id', '=', $myId)->count();
+                    if ($is_liked > 0) {
+                        $user_posts[$i]->is_liked           =               1;
+                    } else {
+                        $user_posts[$i]->is_liked           =               0;
+                    }
+                    $postUser                               =               User::where('id',$myId)->first();
+                    $user_posts[$i]->post_comment_permission    =               $postUser->post_comment_permission;
+                    $user_posts[$i]->post_like_permission       =               $postUser->post_like_permission;
+                    $user_posts[$i]->timeAgo                    =               $postUser->created_at->diffForHumans();
+                    # code...
+                }
+                $postDates->post_data=$user_posts;
+                return $postDates;
+            });
+            return $this->sendResponse($postDates, "Post detail!", 200);
+        } catch (Exception $e) {
+            return $this->sendError(getErrorAsString($e->getMessage()), [], 400);
+        }
+    }
+    #__________________________________ G E T    M Y   A L L      P O S T ________________________________________#
 }

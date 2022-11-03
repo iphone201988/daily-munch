@@ -49,7 +49,7 @@ class PostCommentController extends BaseController
                                 $pushMessage             =    Auth::user()->name  . " comment on your post!";
                                 #SEND NOTIFICATION
                                 $notifications           =    new Notification();
-                                $notifications->user_id  =    $checkPost->user_id;
+                                $notifications->user_id  =    $postType->id;
                                 $notifications->by_userid =   $myId;
                                 $notifications->message  =    $pushMessage;
                                 $notifications->notification_type   =   2; //2 for comment type

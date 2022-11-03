@@ -26,7 +26,12 @@ class NotificationController extends BaseController
                 $limit              =               20;
             }
             $myId                   =               Auth::id();     
-            $notifications         =               Notification::select('notifications.*','u.username','u.name','u.profile')->join('users as u','u.id','=','notifications.by_userid')->where('user_id',$myId)->paginate($limit);
+            $notifications         =               Notification::select('notifications.*','u.username','u.name','u.profile')->join('users as u','u.id','=','notifications.by_userid')->where('user_id',$myId)->orderBy('id','desc')->paginate($limit);
+
+            $notifications->getCollection()->transform(function($notifications){
+                $notifications->timeAgo                  =          $notifications->created_at->diffForHumans();
+                return $notifications;
+            });
             return $this->sendResponse($notifications, "Notification!", 200);
 
         } catch (Exception $e) {

@@ -68,6 +68,9 @@ Route::middleware('auth:api')->controller(Post_controller::class)->group(functio
     Route::get('/getPostDetail','getPostDetail');
     Route::post('/testDate','testDate');
     Route::delete('/deletePost','deletePost');
+    Route::get('/myFoodBlogs','myFoodBlogs');
+
+    
     
     
 });
