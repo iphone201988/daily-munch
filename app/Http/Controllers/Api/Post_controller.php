@@ -491,7 +491,7 @@ class Post_controller extends BaseController
             $postDates->getCollection()->transform(function ($postDates) {
                 $today_date     =   Carbon::now()->format('Y-m-d');
                 $myId                                       =               Auth::id();
-                $user_posts                                 =               Post::select('posts.*', 'f1.name as feeling_before_name', 'f2.name as feeling_after_name')->join('feelings as f1', 'posts.feeling_before', '=', 'f1.id')->join('feelings as f2', 'posts.feeling_after', '=', 'f2.id')->where('posts.user_id', '=', $myId)->where('posts.is_active', '=', 1)->whereDate('posts.created_at', $postDates->post_date)->with(['post_media'])->orderBy('posts.id', 'desc')->get();
+                $user_posts                                 =               Post::select('posts.*', 'f1.name as feeling_before_name','f1.feeling_range','f2.feeling_range', 'f2.name as feeling_after_name')->join('feelings as f1', 'posts.feeling_before', '=', 'f1.id')->join('feelings as f2', 'posts.feeling_after', '=', 'f2.id')->where('posts.user_id', '=', $myId)->where('posts.is_active', '=', 1)->whereDate('posts.created_at', $postDates->post_date)->with(['post_media'])->orderBy('posts.id', 'desc')->get();
                 if ($postDates->post_date == $today_date) {
                     $postDates->post_date = "Today";
                 }
