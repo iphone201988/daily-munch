@@ -69,10 +69,7 @@ Route::middleware('auth:api')->controller(Post_controller::class)->group(functio
     Route::post('/testDate','testDate');
     Route::delete('/deletePost','deletePost');
     Route::get('/myFoodBlogs','myFoodBlogs');
-
-    
-    
-    
+    Route::post('/editPost','editPost');
 });
 
 Route::middleware('auth:api')->controller(FollowUnfollowController::class)->group(function(){

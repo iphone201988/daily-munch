@@ -4,8 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\Post;
-use App\Models\Post_media;
 use Illuminate\Support\Facades\Validator;
 use App\Http\Controllers\Api\BaseController;
 use Exception;
@@ -13,6 +11,8 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\Feeling;
 use App\Models\Follow;
 use App\Models\User;
+use App\Models\Post;
+use App\Models\Post_media;
 use App\Models\Post_like;
 use App\Models\Post_comments;
 use Illuminate\Support\Facades\DB;
@@ -487,7 +487,7 @@ class Post_controller extends BaseController
     {
         try {
             $myId                       =               Auth::id();
-            $postDates                  =               Post::select(DB::raw("(DATE_FORMAT(created_at, '%Y-%m-%d')) as post_date"))->where(['user_id' => $myId, 'is_active' => 1])->groupBy(DB::raw("DATE_FORMAT(created_at, '%Y-%m-%d')"))->orderBy('created_at', 'desc')->paginate(10);
+            $postDates                  =               Post::select(DB::raw("(DATE_FORMAT(created_at, '%Y-%m-%d')) as post_date"))->where(['user_id' => $myId, 'is_active' => 1])->groupBy(DB::raw("DATE_FORMAT(created_at, '%Y-%m-%d')"))->orderBy('post_date', 'desc')->paginate(10);
             $postDates->getCollection()->transform(function ($postDates) {
                 $today_date     =   Carbon::now()->format('Y-m-d');
                 $myId                                       =               Auth::id();
@@ -548,50 +548,56 @@ class Post_controller extends BaseController
                         if (isset($request->feeling_after) && !empty($request->feeling_after)) {
                             $getPost->feeling_after   =                $request->feeling_after;
                         }
-                        // if ($getPost->save()) {
-                        //     //check media
-                        //     if (isset($request->media) && !empty($request->media)) {
-                        //         $media              =                $request->file('media');
-                        //         for ($i = 0; $i < count($media); $i++) {
-                        //             // image
-                        //             $media_url                  =              uploadPostMedia($media[$i], 1);
-                        //             if ($media_url['status'] == 200) {
-                        //                 $post_media             =               new Post_media();
-                        //                 //upload media and save in post table
-                        //                 $post_media->post_id    =               $post_id;
-                        //                 $post_media->media_type =               1;
-                        //                 $post_media->media_url  =               $media_url['message'];
-                        //                 $post_media->save();
-                        //             }
-                        //         }
-                        //     }
+                        if ($getPost->save()) {
+
+                            //check media and delete from post media.
+                            if(isset($request->media_ids) && ($request->media_ids)){
+                                $mediaArr             =                 explode(',',$request->media_ids);  
+                                Post_media::where('post_id',$postId)->whereNotIn('id', $mediaArr)->delete();
+                            }
+                            //check media
+                            if (isset($request->media) && !empty($request->media)) {
+                                $media              =                $request->file('media');
+                                for ($i = 0; $i < count($media); $i++) {
+                                    // image
+                                    $media_url                  =              uploadPostMedia($media[$i], 1);
+                                    if ($media_url['status'] == 200) {
+                                        $post_media             =               new Post_media();
+                                        //upload media and save in post table
+                                        $post_media->post_id    =               $postId;
+                                        $post_media->media_type =               1;
+                                        $post_media->media_url  =               $media_url['message'];
+                                        $post_media->save();
+                                    }
+                                }
+                            }
         
-                        //     if (isset($request->video) && !empty($request->video)) {
-                        //         $video                          =                $request->file('video');
-                        //         $validator                      =                Validator::make($request->all(), ['thumbnail' => 'required']);
-                        //         $thumbnail                       =               $request->file('thumbnail');
-                        //         for ($i = 0; $i < count($video); $i++) {
-                        //             // image
-                        //             $thumbnailType              =                5;
-                        //             $media_type                 =                2;
-                        //             $media_url                  =                uploadPostMedia($video[$i], $media_type);
-                        //             $thumbnail_url              =                uploadPostMedia($thumbnail[$i], $thumbnailType);
-                        //             // print_r($media_url);die;
-                        //             if ($media_url['status'] == 200 && $thumbnail_url['status'] == 200) {
-                        //                 $post_media             =               new Post_media();
-                        //                 //upload media and save in post table
-                        //                 $post_media->post_id    =               $post_id;
-                        //                 $post_media->media_type =               $media_type;
-                        //                 $post_media->media_url  =               $media_url['message'];
-                        //                 $post_media->media_thumbnail  =         $thumbnail_url['message'];
-                        //                 $post_media->save();
-                        //             }
-                        //         }
-                        //     }
-                        //     return $this->sendResponsewithoutData("Post  uploaded successfully!", 200);
-                        // } else {
-                        //     return $this->sendResponsewithoutData("Post not uploaded successfully!", 400);
-                        // }
+                            if (isset($request->video) && !empty($request->video)) {
+                                $video                          =                $request->file('video');
+                                $validator                      =                Validator::make($request->all(), ['thumbnail' => 'required']);
+                                $thumbnail                       =               $request->file('thumbnail');
+                                for ($i = 0; $i < count($video); $i++) {
+                                    // image
+                                    $thumbnailType              =                5;
+                                    $media_type                 =                2;
+                                    $media_url                  =                uploadPostMedia($video[$i], $media_type);
+                                    $thumbnail_url              =                uploadPostMedia($thumbnail[$i], $thumbnailType);
+                                    // print_r($media_url);die;
+                                    if ($media_url['status'] == 200 && $thumbnail_url['status'] == 200) {
+                                        $post_media             =               new Post_media();
+                                        //upload media and save in post table
+                                        $post_media->post_id    =               $postId;
+                                        $post_media->media_type =               $media_type;
+                                        $post_media->media_url  =               $media_url['message'];
+                                        $post_media->media_thumbnail  =         $thumbnail_url['message'];
+                                        $post_media->save();
+                                    }
+                                }
+                            }
+                            return $this->sendResponsewithoutData("Post  updated successfully!", 200);
+                        } else {
+                            return $this->sendResponsewithoutData("Not uploaded successfully!", 400);
+                        }
                   
 
                     }else{

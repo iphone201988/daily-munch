@@ -8,11 +8,11 @@ use Pushok\Payload\Alert;
 // use Pushok;
 
 
-function IosPush($devicetoken,$message,$type,$mood_icon = '')
+function IosPush($devicetoken,$message,$type,$data,$mood_icon = '')
 {
     $options = [
-        'app_bundle_id' => 'com.Housemates.HouseMates', // The bundle ID for app obtained from Apple developer account
-        'certificate_path' =>storage_path('app/notification_pem/bossapp.pem'), // Path to private key
+        'app_bundle_id' => 'com.Omatochi-Corp.Omatochi', // The bundle ID for app obtained from Apple developer account
+        'certificate_path' =>storage_path('app/notification_pem/OmatochiPush.pem'), // Path to private key
         'certificate_secret' => null // Private key secret
     ];		
     // storage_path('app/notification_pem/bossapp.pem');
@@ -21,7 +21,7 @@ function IosPush($devicetoken,$message,$type,$mood_icon = '')
     $authProvider = AuthProvider\Certificate::create($options);
     
     
-    $alert = Alert::create()->setTitle('BossApp');
+    $alert = Alert::create()->setTitle('munch-e-munch');
     $alert = $alert->setBody($message);
     $alert = $alert->setTitleLocKey($type);
     //	$alert = $alert->type($type);
@@ -30,7 +30,8 @@ function IosPush($devicetoken,$message,$type,$mood_icon = '')
     $payload->setSound('default');
     //add custom value to your notification, needs to be customized
     //	$payload->setCustomValue('type', $type);
-    $payload->setCustomValue('data_payload', array("test1"=>1,"test2"=>2));
+    // $payload->setCustomValue('data_payload', array("test1"=>1,"test2"=>2));
+    $payload->setCustomValue('data_payload',$data);
 
     // $payload->setCustomValue('mood_icon', $mood_icon);s
     $deviceTokens = [$devicetoken];
@@ -117,15 +118,16 @@ function androidPush($token,$userdetail,$message,$section,$feed_id,$other_id){
     //return $res = json_decode($result,true);
 }
 
-function androidPushNotification($token,$message,$section){
+function androidPushNotification($token,$message,$section,$data){
     $url        =           "https://fcm.googleapis.com/fcm/send";
     $serverKey  =           'AAAAf3Y7gAI:APA91bGfe3zHvYvhs9E77406BH6bjemJ0HUrj-Ak4SzH1tsY1FYWrj1dtsP7GepNgMg_rH1oF6mdodesqYqpi6SQJbHEdE6-U9a2NB1_BpdgiLvn516UwnY0AzDdi2WdzcYJ-VYeM-1q';
+    $data['sound'] =    'default';
+    $data['title'] =    'munch-e-gram';
   
     $arr        = array(
        'registration_ids' => array($token),
-      'notification'  => array('sound' => 'default','title' => "BossApp", 'body' =>$message),
-
-      'data' => array( 'sound' => 'default','title' => 'BossApp','body' =>$message)
+      'notification'  => $data,
+      'data' => $data
      );
    // $json = json_encode($arr);
     $headers = array();

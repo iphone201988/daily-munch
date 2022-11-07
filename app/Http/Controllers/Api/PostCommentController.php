@@ -55,7 +55,10 @@ class PostCommentController extends BaseController
                                 $notifications->post_comment  = $request->comment;
                                 $notifications->notification_type   =   2; //2 for comment type
                                 $notifications->specail_id=    $request->post_id; // post id
-                                $notifications->save();
+                                if($notifications->save()){
+                                    //send push notification
+                                    $this->sendNotification($notifications->id,$checkPost->user_id, $pushMessage,2);
+                                }
                                 $commentId              =       $postCommment->id;
                                 $lastComment            =       $this->totalCommentsLastComment($request->post_id, $myId, $commentId);
                                 return $this->sendResponse($lastComment, "Comment on post successfully!", 200);

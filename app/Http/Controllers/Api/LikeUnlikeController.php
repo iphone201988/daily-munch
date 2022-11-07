@@ -60,7 +60,10 @@ class LikeUnlikeController extends BaseController
                                     $notifications->by_userid =   $myId;
                                     $notifications->message  =    $pushMessage;
                                     $notifications->notification_type   =   1;
-                                    $notifications->save();
+                                    if($notifications->save()){
+                                        $this->sendNotification($notifications->id,$checkPost->user_id, $pushMessage,1);
+
+                                    }
                                     $likeResponse    =             $this->checkLIkeIsLiked($request->post_id, $myId);
                                     return $this->sendResponse($likeResponse, "Post  like successfully!", 200);
                                 } else {

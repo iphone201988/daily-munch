@@ -60,14 +60,16 @@ class FollowUnfollowController extends BaseController
                     }
                     if ($Following->save()) {
                         //get follow detail
-                        $followData             =    Follow::select('follow_status')->where('id', $Following->id)->first();
-                        //send push notification according to type
+                        $followData              =    Follow::select('follow_status')->where('id', $Following->id)->first();
                         $notifications           =    new Notification();
                         $notifications->user_id  =    $follwedUid;
                         $notifications->by_userid =   $myid;
                         $notifications->message  =    $pushMessage;
                         $notifications->notification_type   =   $notification_type;
-                        $notifications->save();
+                        if ($notifications->save()) {
+                            $this->sendNotification($notifications->id,$request->follower_id, $pushMessage,$notification_type);
+                        }
+
                         return $this->sendResponse($followData, $follow_message, 200);
                     } else {
                         return $this->sendResponse(null, "Not updated!,please try it again!", 400);
@@ -92,7 +94,7 @@ class FollowUnfollowController extends BaseController
     public function acceptDeclineFollowRequest(Request $request)
     {
         try {
-            $validator                          =               Validator::make($request->all(), ['follower_id' => 'required', 'notification_id' => 'required','is_accept'=>'required']);
+            $validator                          =               Validator::make($request->all(), ['follower_id' => 'required', 'notification_id' => 'required', 'is_accept' => 'required']);
             if ($validator->fails()) {
                 return $this->sendError(getErrorAsString($validator->errors()), [], 400);
             } else {
@@ -101,18 +103,21 @@ class FollowUnfollowController extends BaseController
                 if (isset($hasRequest) && !empty($hasRequest)) {
 
                     //CHECK ACCEPT OR REJECT
-                    if($request->is_accept==1){                     //accept
+                    if ($request->is_accept == 1) {                     //accept
                         $hasRequest->follow_status  =               1;
                         if ($hasRequest->save()) {
                             $hasDeleted             =               User::find($request->notification_id)->delete();
                             if ($hasDeleted) {                        // send notification for request accept user
-    
+                                $pushMessage                =       Auth::user()->name  . " accept your follow request!";
+                                $notification_type          =        5;
                                 $newNotification            =        new Notification();
                                 $newNotification->user_id   =        $request->follower_id;
                                 $newNotification->by_userid =        $myId;
-                                $newNotification->message   =        Auth::user()->name  . " accept your follow request!";
-                                $newNotification->notification_type = 5;
+                                $newNotification->message   =        $pushMessage;
+                                $newNotification->notification_type = $notification_type;
                                 if ($newNotification->save()) {
+                                    $this->sendNotification($newNotification->id,$request->follower_id, $pushMessage,$notification_type);
+
                                     $follower                =    User::where('id', $request->follower_id)->first();
                                     $pushMessage             =    $follower->name  . " started following you!";
                                     //send push notification according to type
@@ -122,6 +127,7 @@ class FollowUnfollowController extends BaseController
                                     $notifications->message  =    $pushMessage;
                                     $notifications->notification_type   =   3;
                                     if ($notifications->save()) {
+                                        $this->sendNotification($newNotification->id,$request->follower_id, $pushMessage,3);
                                         return $this->sendResponsewithoutData("Follow request accepted!.", 200);
                                     }
                                 }
@@ -130,14 +136,14 @@ class FollowUnfollowController extends BaseController
                         } else {
                             return $this->sendResponsewithoutData("Not update request!.", 400);
                         }
-                    }else{                                           // reject and delete the user from follow table
+                    } else {                                           // reject and delete the user from follow table
                         $hasRequest              =               Follow::where(['user_id' => $request->follower_id, 'followed_user_id' => $myId])->delete();
-                       if($hasRequest){
+                        if ($hasRequest) {
                             $hasDeleted          =               User::find($request->notification_id)->delete();
-                            return $this->sendResponsewithoutData("Follow request accepted!.", 200);
-                       }else{
+                            return $this->sendResponsewithoutData("Follow request has beed rejected!.", 200);
+                        } else {
                             return $this->sendResponsewithoutData("Request not updated!.", 400);
-                       }
+                        }
                     }
                     //update the request and delete the old notification and send new to follower and following user
                 } else {
@@ -150,4 +156,21 @@ class FollowUnfollowController extends BaseController
         }
     }
     #____________________________________ A C C E P T        R E J E C T    F R I E N D     R E Q U E S T ______________________________#
+
+
+    #____________________________ SEND NOTIFICATION ____________________________________#
+    // public function sendNotification($notificationsId,$follwedUid, $pushMessage,$notification_type)
+    // {
+    //     $getNotification        =    Notification::where('id',$notificationsId)->first();
+    //     $followedUser           =     User::select('device_type', 'name', 'profile', 'device_token')->where('id', $follwedUid)->first();
+    //     if (isset($followedUser) && !empty($followedUser)) {
+    //         if ($followedUser->device_type == 1 && $followedUser->device_token != null) {      //IOS USERS
+    //             IosPush($followedUser->device_token, $pushMessage, $notification_type,$getNotification);
+    //         } else {                                  //ANDROID USER
+    //             androidPushNotification($followedUser->device_token, $pushMessage,$notification_type,$getNotification);
+    //         }
+    //     }
+    //     # code...
+    // }
+    // #__________________________________ E N D  _________________________________________#
 }
