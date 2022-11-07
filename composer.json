@@ -6,7 +6,8 @@
     "license": "MIT",
     "require": {
         "php": "^7.3",
-        "edamov/pushok": "^0.14.2",
+        "edamov/pushok": "^0.13.0",
+
         "fruitcake/laravel-cors": "^2.0",
         "guzzlehttp/guzzle": "^7.0.1",
         "laravel/framework": "^8.75",
