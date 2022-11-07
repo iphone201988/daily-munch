@@ -15,8 +15,10 @@ class CreateNotificationsTable extends Migration
     {
         Schema::create('notifications', function (Blueprint $table) {
             $table->id();
-            $table->bigInteger('user_id')->comment('userid to whom notificaions will be shown');
-            $table->bigInteger('by_userid')->comment('notificatoin created by userid');
+            $table->bigInteger('user_id')->comment('userid to whom notificaions will be shown')->unsigned();
+            $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
+            $table->bigInteger('by_userid')->comment('notificatoin created by userid')->unsigned();
+            $table->foreign('by_userid')->references('id')->on('users')->onDelete('cascade');
             $table->bigInteger('specail_id')->nullable()->comment('if notification_type =1 then post_id, if 2:if notification_type =3 then post_id');
             $table->text('message')->nullable();
             $table->tinyInteger('status')->default(1)->comment('1:active,0:inactive');

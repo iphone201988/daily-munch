@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\User;
 use App\Models\Follow;
 use Exception;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Validator;
 use PhpParser\Node\Stmt\Catch_;
 
@@ -37,11 +38,15 @@ class UserController extends BaseController
     {
         try {
             if (Auth::check()) {
-                $myuser_id = Auth::id();
-                User::where('id', $myuser_id)->update(['is_active' => 2]);
+                $myuser_id                  =                Auth::id();
+                $hasDeleted                 =                User::find($myuser_id)->delete();
+                if($hasDeleted){
+                    Auth::user()->token()->revoke();
+                    return $this->sendResponsewithoutData("User Deleted Successfully!", 200);
+                }else{
+                    return $this->sendResponsewithoutData("User not Deleted!", 400);
+                }
                 //udpate is_active status
-                Auth::user()->token()->revoke();
-                return $this->sendResponsewithoutData("User Deleted Successfully!", 200);
             } else {
                 return $this->sendError('api.something_went_wrong', [], 400);
             }
@@ -167,17 +172,17 @@ class UserController extends BaseController
                 ->where('undiscoverable', 1)  //users should be discoverable
                 ->paginate($limit);
 
-                $users->getCollection()->transform(function($users){
-                    $myuser_id              =           Auth::id();
+            $users->getCollection()->transform(function ($users) {
+                $myuser_id              =           Auth::id();
 
-                    $is_follow              =           Follow::where(['user_id' => $myuser_id, 'followed_user_id' => $users->id])->first();
-                    if (isset($is_follow) && !empty($is_follow)) {
-                        $users->is_follow   =          $is_follow->follow_status;
-                    } else {
-                        $users->is_follow   =          0;
-                    }
-                    return $users;
-                });
+                $is_follow              =           Follow::where(['user_id' => $myuser_id, 'followed_user_id' => $users->id])->first();
+                if (isset($is_follow) && !empty($is_follow)) {
+                    $users->is_follow   =          $is_follow->follow_status;
+                } else {
+                    $users->is_follow   =          0;
+                }
+                return $users;
+            });
             return $this->sendResponse($users, "User Profile!", 200);
         } catch (Exception $e) {
             return $this->sendError($e->getMessage(), [], 400);
@@ -190,7 +195,7 @@ class UserController extends BaseController
     public function updateAccountSetting(Request $request)
     {
         try {
-            $validator                              =               Validator::make($request->all(), ['is_turn_off_feed'=>'required']);
+            $validator                              =               Validator::make($request->all(), ['is_turn_off_feed' => 'required']);
             if ($validator->fails()) {
                 return $this->sendError(getErrorAsString($validator->errors()), [], 400);
             } else {
@@ -207,7 +212,7 @@ class UserController extends BaseController
                     } else {
                         return response()->json(['status' => 400, 'message' => "Not updated!"], 400);
                     }
-                }elseif ($request->is_turn_off_feed == 1) {
+                } elseif ($request->is_turn_off_feed == 1) {
 
                     $userSetting                          =        User::find($myId);
                     $userSetting->undiscoverable          =         2;  //no other can search 
@@ -223,5 +228,7 @@ class UserController extends BaseController
         }
     }
     #________________________________  C H A N G E         A C C C O U N T    S E T T I N G  __________________________________#
+
+
 
 }

@@ -15,8 +15,11 @@ class CreateFollowsTable extends Migration
     {
         Schema::create('follows', function (Blueprint $table) {
             $table->id();
-            $table->bigInteger('user_id')->comment('my id')->comment('login userid');
-            $table->bigInteger('followed_user_id')->comment('whose i want follow');
+
+            $table->bigInteger('user_id')->comment('login userid')->unsigned();
+            $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
+            $table->bigInteger('followed_user_id')->comment('whose i want follow')->unsigned();
+            $table->foreign('followed_user_id')->references('id')->on('users')->onDelete('cascade');
             $table->bigInteger('follow_status')->comment('1:follow,2:request');
             $table->timestamps();
         });
