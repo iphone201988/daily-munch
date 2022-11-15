@@ -233,40 +233,35 @@ class Post_controller extends BaseController
     {
 
         if (isset($request->limit) && !empty($request->limit)) {
-            $limit                        =           $request->limit;
+            $limit                          =           $request->limit;
         } else {
-            $limit                        =           10;
+            $limit                          =           10;
         }
+        $user                               =           Auth::user();
 
-        $user                             =          Auth::user();
-        $myId                             =          Auth::id();
-        // \DB::enableQueryLog(); // Enable query log
-
-        $all_post                         =             Post::select('posts.*')->join('users', 'posts.user_id', '=', 'users.id')
-
-            ->when(($user->is_see_public_post == 2), function ($query) use ($myId) {
-                return $query->join('follows', 'follows.followed_user_id', '=', 'posts.user_id')->where(['follows.user_id' => $myId, 'follows.follow_status' => 1]);
-            })
-            ->where(['posts.is_active' => 1, 'users.undiscoverable' => 1])
-            ->with(['post_media', 'post_user' => function ($query) {
-                // user_id is required here*
-                $query->select(['id', 'name', 'username', 'profile']);
-            }])->orderBy('posts.id', 'desc')->paginate(10);
-
-        // dd(\DB::getQueryLog()); // Show results of log
-
-
-        // $all_post                   =           Post::where(['is_active' => 1])->with('post_user')->paginate($limit);
-        // $all_post                         =           Post::join('users','posts.user_id','=','users.id')->where(['posts.is_active' => 1,'users.undiscoverable'=>1])->with(['post_media', 'post_user' => function ($query) {
-        //     // user_id is required here*
-        //     $query->select(['id', 'name', 'username', 'profile']);
-        // }])->orderBy('posts.id', 'desc')->paginate($limit);
-        //  return $this->sendResponse($all_post, "Posts!.", 200);
-
-
+        $myId                               =           Auth::id();
+        $FollowList                         =           Follow::join('users as u', 'follows.followed_user_id', '=', 'u.id')->where(['follows.user_id' => $myId, 'follows.follow_status' => 1, 'u.undiscoverable' => 1, 'is_hide_friend_activity' => 1])->distinct()->pluck('followed_user_id');
+        if ($user['is_see_public_post'] == 2) {             //private
+            $all_post                       =           Post::select('posts.*')->join('users', 'posts.user_id', '=', 'users.id')
+                ->whereIn('users.id', $FollowList)
+                ->orWhere(function ($query) {
+                    $query->WhereIn('users.id', array(1));
+                })
+                ->where(['posts.is_active' => 1])
+                ->with(['post_media', 'post_user' => function ($query) {
+                    // user_id is required here*
+                    $query->select(['id', 'name', 'username', 'profile']);
+                }])->orderBy('posts.id', 'desc')->paginate($limit);
+        } else {                                              //public
+            $all_post                     =             Post::select('posts.*')->join('users', 'posts.user_id', '=', 'users.id')
+                ->where(['posts.is_active' => 1])
+                ->whereRaw("(users.id != '" . $myId . "'  and users.is_hide_friend_activity = 1 and users.undiscoverable = 1) or (users.id = '" . $myId . "')")
+                ->with(['post_media', 'post_user' => function ($query) {
+                    $query->select(['id', 'name', 'username', 'profile']);
+                }])->orderBy('posts.id', 'desc')->paginate(10);
+        }
         $all_post->getCollection()->transform(function ($all_post) {
             //check feeling before and after
-
             $myId                          =            Auth::id();
             $before_feeling                =            Feeling::select('name')->where('id', $all_post->feeling_before)->first();
             $all_post->feeling_before_name =            $before_feeling->name;
@@ -282,7 +277,6 @@ class Post_controller extends BaseController
             $total_post_likes              =            Post_like::where('post_id', '=', $all_post->id)->count();
             $all_post->total_post_likes    =            $total_post_likes;
             $all_post->total_post_comments =            Post_comments::where('post_id', '=', $all_post->id)->count();
-
             //check is liked or not 
             $is_liked                      =            Post_like::where('post_id', '=', $all_post->id)->where('user_id', '=', $myId)->count();
             if ($is_liked > 0) {
@@ -304,14 +298,11 @@ class Post_controller extends BaseController
             $postUser                           =       User::where('id', $all_post->user_id)->first();
             $all_post->post_comment_permission  =       $postUser->post_comment_permission;
             $all_post->post_like_permission     =       $postUser->post_like_permission;
-
             $all_post->timeAgo                  =       $all_post->created_at->diffForHumans();
-
             return $all_post;
         });
         return $this->sendResponse($all_post, "Posts!.", 200);
         # code...
-
     }
     #______________________________________ G E T   P O S T     G L O B A L L Y ______________________________#
 
@@ -491,7 +482,7 @@ class Post_controller extends BaseController
             $postDates->getCollection()->transform(function ($postDates) {
                 $today_date     =   Carbon::now()->format('Y-m-d');
                 $myId                                       =               Auth::id();
-                $user_posts                                 =               Post::select('posts.*', 'f1.name as feeling_before_name','f1.feeling_range as feeling_before_range','f2.feeling_range as feeling_after_range', 'f2.name as feeling_after_name')->join('feelings as f1', 'posts.feeling_before', '=', 'f1.id')->join('feelings as f2', 'posts.feeling_after', '=', 'f2.id')->where('posts.user_id', '=', $myId)->where('posts.is_active', '=', 1)->whereDate('posts.created_at', $postDates->post_date)->with(['post_media'])->orderBy('posts.id', 'desc')->get();
+                $user_posts                                 =               Post::select('posts.*', 'f1.name as feeling_before_name', 'f1.feeling_range as feeling_before_range', 'f2.feeling_range as feeling_after_range', 'f2.name as feeling_after_name')->join('feelings as f1', 'posts.feeling_before', '=', 'f1.id')->join('feelings as f2', 'posts.feeling_after', '=', 'f2.id')->where('posts.user_id', '=', $myId)->where('posts.is_active', '=', 1)->whereDate('posts.created_at', $postDates->post_date)->with(['post_media'])->orderBy('posts.id', 'desc')->get();
                 if ($postDates->post_date == $today_date) {
                     $postDates->post_date = "Today";
                 }
@@ -534,8 +525,8 @@ class Post_controller extends BaseController
                 $postId                              =               $request->post_id;
                 $myId                                =                Auth::id();
                 $getPost                             =                Post::find($postId);
-                if(isset($getPost) && !empty($getPost)){
-                    if($getPost->user_id==$myId){
+                if (isset($getPost) && !empty($getPost)) {
+                    if ($getPost->user_id == $myId) {
                         if (isset($request->title)  && !empty($request->title)) {
                             $getPost->title           =                $request->title;
                         }
@@ -551,9 +542,9 @@ class Post_controller extends BaseController
                         if ($getPost->save()) {
 
                             //check media and delete from post media.
-                            if(isset($request->media_ids) && ($request->media_ids)){
-                                $mediaArr             =                 explode(',',$request->media_ids);  
-                                Post_media::where('post_id',$postId)->whereNotIn('id', $mediaArr)->delete();
+                            if (isset($request->media_ids) && ($request->media_ids)) {
+                                $mediaArr             =                 explode(',', $request->media_ids);
+                                Post_media::where('post_id', $postId)->whereNotIn('id', $mediaArr)->delete();
                             }
                             //check media
                             if (isset($request->media) && !empty($request->media)) {
@@ -571,7 +562,7 @@ class Post_controller extends BaseController
                                     }
                                 }
                             }
-        
+
                             if (isset($request->video) && !empty($request->video)) {
                                 $video                          =                $request->file('video');
                                 $validator                      =                Validator::make($request->all(), ['thumbnail' => 'required']);
@@ -598,12 +589,10 @@ class Post_controller extends BaseController
                         } else {
                             return $this->sendResponsewithoutData("Not uploaded successfully!", 400);
                         }
-                  
-
-                    }else{
+                    } else {
                         return $this->sendResponsewithoutData("You are not authorized!", 400);
                     }
-                }else{
+                } else {
                     return $this->sendResponsewithoutData("Invalid post!", 400);
                 }
             }

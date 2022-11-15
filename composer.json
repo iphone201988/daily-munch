@@ -33,7 +33,8 @@
     "autoload-dev": {
         "files": [
             "app/Common_helper.php",
-            "app/UploadImage_helper.php"
+            "app/UploadImage_helper.php",
+            "app/Notification_helper.php"
         ],
         "psr-4": {
             "Tests\\": "tests/"

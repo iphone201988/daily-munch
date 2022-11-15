@@ -79,6 +79,11 @@ class RegisterController extends BaseController
                         return $this->sendError("User not active or deleted!", [], 400);
                     }else{
                         $users                  =               auth()->user();
+
+
+
+
+                        
                         $user                   =               User::find($users['id']);
                         $user->device_type      =               $request->device_type;
                         $user->device_token     =               $request->device_token;

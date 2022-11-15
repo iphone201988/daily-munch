@@ -106,7 +106,7 @@ class FollowUnfollowController extends BaseController
                     if ($request->is_accept == 1) {                     //accept
                         $hasRequest->follow_status  =               1;
                         if ($hasRequest->save()) {
-                            $hasDeleted             =               User::find($request->notification_id)->delete();
+                            $hasDeleted             =               Notification::find($request->notification_id)->delete();
                             if ($hasDeleted) {                        // send notification for request accept user
                                 $pushMessage                =       Auth::user()->name  . " accept your follow request!";
                                 $notification_type          =        5;
