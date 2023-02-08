@@ -39,13 +39,12 @@ class RegisterController extends BaseController
                     $emailVerify        = array('otp' => $emailVerifyOtp, 'name' => $name);
                     //update in database
                     //send verify email to user
-                    // Mail::to($request->email)->send(new NotifyMail($emailVerify));
-
-                    //   if (Mail::failures()) {
-                    //      return response()->Fail('Sorry! Please try again latter');
-                    // }else{
-                    //      return response()->success('Great! Successfully send in your mail');
-                    // }
+                    Mail::to($request->email)->send(new NotifyMail($emailVerify));
+                      if (Mail::failures()) {
+                         return response()->Fail('Sorry! Please try again latter');
+                    }else{
+                         return response()->success('Great! Successfully send in your mail');
+                    }
                     $userDetail         = User::find($lastInsertedId);
                     $token              = $user->createToken(env('PASSPORT_SECURITY_TOKEN'))->accessToken;
                     $userDetail->token  = $token;
@@ -83,7 +82,7 @@ class RegisterController extends BaseController
 
 
 
-                        
+
                         $user                   =               User::find($users['id']);
                         $user->device_type      =               $request->device_type;
                         $user->device_token     =               $request->device_token;
