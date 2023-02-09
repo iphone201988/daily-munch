@@ -87,7 +87,7 @@ class Post_controller extends BaseController
                 $send_post                  =                new Post();
                 $send_post->user_id         =                $myId;
                 if (isset($request->title)  && !empty($request->title)) {
-                    $send_post->title           =                $request->title;
+                    $send_post->title       =                $request->title;
                 }
 
                 if (isset($request->description) && !empty($request->description)) {
@@ -95,6 +95,15 @@ class Post_controller extends BaseController
                 }
                 $send_post->feeling_before  =                $request->feeling_before;
                 $send_post->feeling_after   =                $request->feeling_after;
+                //new update code
+                if(isset($request->feeling_before_info) && !empty($request->feeling_before_info)){
+                    $send_post->feeling_before_info =        $request->feeling_before_info;
+                } 
+                if(isset($request->feeling_after_info) && !empty($request->feeling_after_info)){
+                    $send_post->feeling_after_info=               $request->feeling_after_info;
+                }
+                //new code update
+
                 if ($send_post->save()) {
                     $post_id                =                $send_post->id;
                     //check media
@@ -162,7 +171,11 @@ class Post_controller extends BaseController
             }
 
             $myId                           =               Auth::id();
-            $user_posts                     =               Post::select('posts.*', 'f1.name as feeling_before_name', 'f2.name as feeling_after_name')->join('feelings as f1', 'posts.feeling_before', '=', 'f1.id')->join('feelings as f2', 'posts.feeling_after', '=', 'f2.id')->where('posts.user_id', '=', $request->userid)->where('posts.is_active', '=', 1)->with(['post_media'])->orderBy('id', 'desc')->paginate($limit);
+
+            // $user_posts                     =               Post::select('posts.*', 'f1.name as feeling_before_name', 'f2.name as feeling_after_name')->join('feelings as f1', 'posts.feeling_before', '=', 'f1.id')->join('feelings as f2', 'posts.feeling_after', '=', 'f2.id')->where('posts.user_id', '=', $request->userid)->where('posts.is_active', '=', 1)->with(['post_media'])->orderBy('id', 'desc')->paginate($limit);
+              
+            $user_posts                     =               Post::where('user_id', '=', $request->userid)->where('posts.is_active', '=', 1)->with(['post_media'])->orderBy('id', 'desc')->paginate($limit);
+
 
             $user_posts->getCollection()->transform(function ($user_posts) {
                 //check feeling before and after
@@ -174,9 +187,9 @@ class Post_controller extends BaseController
                     $user_posts->is_follow  =               0;
                 }
                 //get total likes
-                $user_posts->total_post_likes    =               Post_like::where('post_id', '=', $user_posts->id)->count();
+                $user_posts->total_post_likes  =            Post_like::where('post_id', '=', $user_posts->id)->count();
                 //get total comments
-                $user_posts->total_post_comments   =               Post_comments::where('post_id', '=', $user_posts->id)->count();
+                $user_posts->total_post_comments =          Post_comments::where('post_id', '=', $user_posts->id)->count();
 
                 //check is liked or not 
                 $is_liked                   =               Post_like::where('post_id', '=', $user_posts->id)->where('user_id', '=', $myId)->count();
@@ -188,41 +201,14 @@ class Post_controller extends BaseController
 
 
                 //get post user detail
-                $postUser                   =               User::where('id', $user_posts->user_id)->first();
+                $postUser                             =     User::where('id', $user_posts->user_id)->first();
                 $user_posts->post_comment_permission  =     $postUser->post_comment_permission;
                 $user_posts->post_like_permission     =     $postUser->post_like_permission;
-                $user_posts->timeAgo                  =       $postUser->created_at->diffForHumans();
+                $user_posts->timeAgo                  =     $postUser->created_at->diffForHumans();
 
                 return $user_posts;
             });
 
-
-
-            //    // $data       =      Post::select('posts.*','f1.name as feeling_before_name')->join('feelings as f1','posts.feeling_before','=','f1.id')->join('feelings as f2','posts.feeling_after','=','f2.id')->where('posts.user_id','=',$request->userid)->with(['getPostMedia'])->get(); 
-
-            //     $data = tap(Post::with(['getPostMedia','before_post','after_post'])->where('user_id',$request->userid)->paginate(10))->map(function ($data) {
-            //     //    $data->data = $data; 
-            //         return [
-            //             'id'  => $data->id,
-            //             'user_id'  => $data->user_id,
-            //             'title'  => $data->title,
-            //             'description'  => $data->description,
-            //             'feeling_before'=>$data->feeling_before,
-            //             'feeling_after'=>$data->feeling_after,
-            //             'privacy_type'  => $data->privacy_type,
-            //             'is_active'  => $data->is_active,
-            //             'created_at'  => $data->created_at,
-            //             'updated_at'  => $data->updated_at,
-            //           //  'before_post'            => $data->before_post->name,
-            //             //'after_post'         => $data->after_post->name,
-            //             'media'             => $data->getPostMedia,
-
-            //         ];
-            //     });
-
-            // $data = Post::join('state', 'state.country_id', '=', 'country.country_id')
-            //   		->join('city', 'city.state_id', '=', 'state.state_id')
-            //   		->get(['country.country_name', 'state.state_name', 'city.city_name']);
             return $this->sendResponse($user_posts, "User posts!", 200);
         }
     }
@@ -263,10 +249,13 @@ class Post_controller extends BaseController
         $all_post->getCollection()->transform(function ($all_post) {
             //check feeling before and after
             $myId                          =            Auth::id();
-            $before_feeling                =            Feeling::select('name')->where('id', $all_post->feeling_before)->first();
-            $all_post->feeling_before_name =            $before_feeling->name;
-            $feeling_after                 =            Feeling::select('name')->where('id', $all_post->feeling_after)->first();
-            $all_post->feeling_after_name  =            $feeling_after->name;
+            //****************NEW CHANGES***************
+            // $before_feeling                =            Feeling::select('name')->where('id', $all_post->feeling_before)->first();
+            // $all_post->feeling_before_name =            $before_feeling->name;
+            // $feeling_after                 =            Feeling::select('name')->where('id', $all_post->feeling_after)->first();
+            // $all_post->feeling_after_name  =            $feeling_after->name;
+
+            //***********NEW CHANGES*********************
             //check is following or not
             $is_follow                     =            Follow::where(['user_id' => $myId, 'followed_user_id' => $all_post->user_id])->first();
             if (isset($is_follow) && !empty($is_follow)) {
@@ -324,11 +313,13 @@ class Post_controller extends BaseController
 
                 //check feeling before and after
                 $myId                          =            Auth::id();
-                $before_feeling                =            Feeling::select('name')->where('id', $all_post->feeling_before)->first();
-                $all_post->feeling_before_name =            $before_feeling->name;
-                $feeling_after                 =            Feeling::select('name')->where('id', $all_post->feeling_after)->first();
-                $all_post->feeling_after_name  =           $feeling_after->name;
+                //*********** NEW CHANGES */
+                // $before_feeling                =            Feeling::select('name')->where('id', $all_post->feeling_before)->first();
+                // $all_post->feeling_before_name =            $before_feeling->name;
+                // $feeling_after                 =            Feeling::select('name')->where('id', $all_post->feeling_after)->first();
+                // $all_post->feeling_after_name  =           $feeling_after->name;
                 //check is following or not
+                /* ************** NEW CHANGES ***********  */
                 $is_follow                     =            Follow::where(['user_id' => $myId, 'followed_user_id' => $all_post->user_id])->first();
                 if (isset($is_follow) && !empty($is_follow)) {
                     $all_post->is_follow       =            $is_follow->follow_status;
@@ -482,7 +473,17 @@ class Post_controller extends BaseController
             $postDates->getCollection()->transform(function ($postDates) {
                 $today_date     =   Carbon::now()->format('Y-m-d');
                 $myId                                       =               Auth::id();
-                $user_posts                                 =               Post::select('posts.*', 'f1.name as feeling_before_name', 'f1.feeling_range as feeling_before_range', 'f2.feeling_range as feeling_after_range', 'f2.name as feeling_after_name')->join('feelings as f1', 'posts.feeling_before', '=', 'f1.id')->join('feelings as f2', 'posts.feeling_after', '=', 'f2.id')->where('posts.user_id', '=', $myId)->where('posts.is_active', '=', 1)->whereDate('posts.created_at', $postDates->post_date)->with(['post_media'])->orderBy('posts.id', 'desc')->get();
+                /*   NEW CHANGES */
+
+
+                // $user_posts                                 =               Post::select('posts.*', 'f1.name as feeling_before_name', 'f1.feeling_range as feeling_before_range', 'f2.feeling_range as feeling_after_range', 'f2.name as feeling_after_name')->join('feelings as f1', 'posts.feeling_before', '=', 'f1.id')->join('feelings as f2', 'posts.feeling_after', '=', 'f2.id')->where('posts.user_id', '=', $myId)->where('posts.is_active', '=', 1)->whereDate('posts.created_at', $postDates->post_date)->with(['post_media'])->orderBy('posts.id', 'desc')->get();
+                 /*   NEW CHANGES */
+
+                $user_posts                                 =               Post::where('posts.is_active', '=', 1)->whereDate('posts.created_at', $postDates->post_date)->with(['post_media'])->orderBy('posts.id', 'desc')->get();
+                
+
+
+
                 if ($postDates->post_date == $today_date) {
                     $postDates->post_date = "Today";
                 }
@@ -539,6 +540,16 @@ class Post_controller extends BaseController
                         if (isset($request->feeling_after) && !empty($request->feeling_after)) {
                             $getPost->feeling_after   =                $request->feeling_after;
                         }
+
+                        //new update code
+                        if(isset($request->feeling_before_info) && !empty($request->feeling_before_info)){
+                            $getPost->feeling_before_info =        $request->feeling_before_info;
+                        } 
+                        if(isset($request->feeling_after_info) && !empty($request->feeling_after_info)){
+                            $getPost->feeling_before_info=               $request->feeling_after_info;
+                        }
+                        //new code update
+
                         if ($getPost->save()) {
 
                             //check media and delete from post media.

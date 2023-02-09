@@ -15,7 +15,6 @@ class AddFeelingRangeToFeelingsTable extends Migration
     {
         Schema::table('feelings', function (Blueprint $table) {
             //
-
             $table->integer('feeling_range')->after('user_id')->default(0)->comment('range value in percentage');
         });
     }
