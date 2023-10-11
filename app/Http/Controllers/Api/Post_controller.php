@@ -469,7 +469,9 @@ class Post_controller extends BaseController
     {
         try {
             $myId                       =               Auth::id();
+
             $postDates                  =               Post::select(DB::raw("(DATE_FORMAT(created_at, '%Y-%m-%d')) as post_date"))->where(['user_id' => $myId, 'is_active' => 1])->groupBy(DB::raw("DATE_FORMAT(created_at, '%Y-%m-%d')"))->orderBy('post_date', 'desc')->paginate(10);
+
             $postDates->getCollection()->transform(function ($postDates) {
                 $today_date     =   Carbon::now()->format('Y-m-d');
                 $myId                                       =               Auth::id();
@@ -479,7 +481,8 @@ class Post_controller extends BaseController
                 // $user_posts                                 =               Post::select('posts.*', 'f1.name as feeling_before_name', 'f1.feeling_range as feeling_before_range', 'f2.feeling_range as feeling_after_range', 'f2.name as feeling_after_name')->join('feelings as f1', 'posts.feeling_before', '=', 'f1.id')->join('feelings as f2', 'posts.feeling_after', '=', 'f2.id')->where('posts.user_id', '=', $myId)->where('posts.is_active', '=', 1)->whereDate('posts.created_at', $postDates->post_date)->with(['post_media'])->orderBy('posts.id', 'desc')->get();
                  /*   NEW CHANGES */
 
-                $user_posts                                 =               Post::where('posts.is_active', '=', 1)->whereDate('posts.created_at', $postDates->post_date)->with(['post_media'])->orderBy('posts.id', 'desc')->get();
+                // $user_posts                                 =               Post::where('posts.is_active', '=', 1)->whereDate('posts.created_at', $postDates->post_date)->with(['post_media'])->orderBy('posts.id', 'desc')->get();
+                    $user_posts                                 =               Post::where('posts.is_active', '=', 1)->where('user_id','=',$myId)->whereDate('posts.created_at', $postDates->post_date)->with(['post_media'])->orderBy('posts.id', 'desc')->get();
                 
 
 
@@ -546,7 +549,7 @@ class Post_controller extends BaseController
                             $getPost->feeling_before_info =        $request->feeling_before_info;
                         } 
                         if(isset($request->feeling_after_info) && !empty($request->feeling_after_info)){
-                            $getPost->feeling_before_info=               $request->feeling_after_info;
+                            $getPost->feeling_after_info=               $request->feeling_after_info;
                         }
                         //new code update
 

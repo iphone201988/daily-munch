@@ -167,8 +167,15 @@ class UserController extends BaseController
             $myuser_id                      =                   Auth::id();
             $users                          =                   User::select("*")->where('is_active', 1)->where('id', '!=', $myuser_id)->whereNotNull('name')
                 ->when($request->has('search'), function ($query) use ($request) {
-                    $query->where('username', 'LIKE', '%' . $request->search . '%');
+                   return $query->where('username', 'LIKE', '%' . $request->search . '%');
+                }, function ($query) {
+                    return  $query->where('account_type', '=', 1);
                 })
+
+                // ->when($request->has('search')=="", function ($query) use ($request) {
+                //     $query->where('username', 'LIKE', '%' . $request->search . '%');
+                // })
+
                 ->where('undiscoverable', 1)  //users should be discoverable
                 ->paginate($limit);
 

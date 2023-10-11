@@ -23,8 +23,12 @@ class RegisterController extends BaseController
                 'device_type' => 'required|integer|between:1,2',
                 'device_token' => 'required']);
             if($validator->fails()) {
+
                 return $this->sendError(getErrorAsString($validator->errors()), [], 400);
+
+
             }else {
+                
                 $user = new User;
                 $user->email            = $request->email; 
                 $user->password         = Hash::make($request->password);
