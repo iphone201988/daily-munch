@@ -12,6 +12,7 @@ use Exception;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Validator;
 use PhpParser\Node\Stmt\Catch_;
+use App\Models\HungerCuesTimes;
 
 class UserController extends BaseController
 {
@@ -63,6 +64,7 @@ class UserController extends BaseController
             $user_id                     =               Auth::id();
             $user                        =               User::where('id', $user_id)->first();
             if (isset($request->name) && !empty($request->name)) {
+
                 $user->name              =               $request->name;
             }
             if (isset($request->username) && !empty($request->username)) {
@@ -74,9 +76,12 @@ class UserController extends BaseController
                     $user->username      =              $request->username;
                 }
             }
+
             if (isset($request->biography) && !empty($request->biography)) {
+
                 $user->biography         =              $request->biography;
             }
+
             if ($request->hasFile('profile')) {
                 $validator               =               Validator::make($request->all(), [
                     'profile' => 'required|image|mimes:jpeg,png,jpg,gif,svg'
@@ -87,6 +92,7 @@ class UserController extends BaseController
                 $image                   =               uploads($request->file('profile'), 'users/profile/');
                 $user->profile           =               $image;
             }
+
             if (isset($request->post_comment_permission) && !empty($request->post_comment_permission)) {
                 $user->post_comment_permission =          $request->post_comment_permission;
             }
@@ -111,11 +117,35 @@ class UserController extends BaseController
                 $user->undiscoverable           =           $request->undiscoverable;
             }
 
+            /*  NEW UPDATE ADD ON OCT,2023*/ 
+            if(isset($request->phone_no) && !empty($request->phone_no)){
+        
+                $validation     =   Validator::make($request->all(),['phone_no' => 'numeric|digits:10|unique:users,phone_no,'.$user_id]);
+
+                if ($validation->fails()) {
+
+                    return $this->sendResponsewithoutData(getErrorAsString($validation->errors()), 400);
+
+                } else {
+
+                    $user->phone_no     =   $request->phone_no;
+                }
+
+            }
+
+            /*  NEW UPDATE ADD ON OCT,2023*/ 
+
+
             if ($user->save()) {
                 //update profile with 1
                 User::where('id', $user_id)->update(['Is_profile_completed' => 1]);
             }
-            $user                         =              User::where('id', $user_id)->first();
+
+            $user                       =                      User::with('mealTime')->where('id',$user->id)->first();
+            // user has hunger_cues_times
+            $hungerCuesTime             =                       HungerCuesTimes::where(['user_id'=>$user->id,'is_active'=>1])->first();
+            $user['hunger_cues_time']   =                       ($hungerCuesTime)?$hungerCuesTime['time']:null;  
+            // $user                    =              User::where('id', $user_id)->first();
             return $this->sendResponse($user, "Profile Updated!", 200);
         } catch (Exception $e) {
             return $this->sendError($e->getMessage(), [], 400);
@@ -165,6 +195,8 @@ class UserController extends BaseController
                 $limit                      =                   10;
             }
             $myuser_id                      =                   Auth::id();
+            // \DB::enableQueryLog(); // Enable query log
+
             $users                          =                   User::select("*")->where('is_active', 1)->where('id', '!=', $myuser_id)->whereNotNull('name')
                 ->when($request->has('search'), function ($query) use ($request) {
                    return $query->where('username', 'LIKE', '%' . $request->search . '%');
@@ -178,6 +210,8 @@ class UserController extends BaseController
 
                 ->where('undiscoverable', 1)  //users should be discoverable
                 ->paginate($limit);
+                // dd(\DB::getQueryLog()); // Show results of log
+
 
             $users->getCollection()->transform(function ($users) {
                 $myuser_id              =           Auth::id();
@@ -235,6 +269,11 @@ class UserController extends BaseController
         }
     }
     #________________________________  C H A N G E         A C C C O U N T    S E T T I N G  __________________________________#
+
+
+    #______________  U P D A T E  N O T I F I C A T I O N ____________#
+    
+    #______________  U P D A T E  N O T I F I C A T I O N ____________#
 
 
 

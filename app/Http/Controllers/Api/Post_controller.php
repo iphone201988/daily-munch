@@ -226,12 +226,23 @@ class Post_controller extends BaseController
         $user                               =           Auth::user();
 
         $myId                               =           Auth::id();
+       // dd($myId);
         $FollowList                         =           Follow::join('users as u', 'follows.followed_user_id', '=', 'u.id')->where(['follows.user_id' => $myId, 'follows.follow_status' => 1, 'u.undiscoverable' => 1, 'is_hide_friend_activity' => 1])->distinct()->pluck('followed_user_id');
-        if ($user['is_see_public_post'] == 2) {             //private
+      
+        // DB::enableQueryLog(); // Enable query log
+
+        // dd($FollowList);
+
+        // if ($user['is_see_public_post'] == 2) {             //private
+
+
+        if ($user['account_type'] == 2) {    
+            
             $all_post                       =           Post::select('posts.*')->join('users', 'posts.user_id', '=', 'users.id')
-                ->whereIn('users.id', $FollowList)
-                ->orWhere(function ($query) {
-                    $query->WhereIn('users.id', array(1));
+                
+                ->Where(function ($query) use($myId,$FollowList) {
+                    $query->WhereIn('users.id', array($myId));
+                    $query->orwhereIn('users.id', $FollowList);
                 })
                 ->where(['posts.is_active' => 1])
                 ->with(['post_media', 'post_user' => function ($query) {
@@ -244,8 +255,14 @@ class Post_controller extends BaseController
                 ->whereRaw("(users.id != '" . $myId . "'  and users.is_hide_friend_activity = 1 and users.undiscoverable = 1) or (users.id = '" . $myId . "')")
                 ->with(['post_media', 'post_user' => function ($query) {
                     $query->select(['id', 'name', 'username', 'profile']);
-                }])->orderBy('posts.id', 'desc')->paginate(10);
+                }])->orderBy('posts.id', 'desc')->paginate($limit);
         }
+
+
+    // dd(DB::getQueryLog()); // Show results of log
+
+
+
         $all_post->getCollection()->transform(function ($all_post) {
             //check feeling before and after
             $myId                          =            Auth::id();
@@ -509,6 +526,8 @@ class Post_controller extends BaseController
                 $postDates->post_data = $user_posts;
                 return $postDates;
             });
+           // dd(\DB::getQueryLog()); // Show results of log
+
             return $this->sendResponse($postDates, "Post detail!", 200);
         } catch (Exception $e) {
             return $this->sendError(getErrorAsString($e->getMessage()), [], 400);

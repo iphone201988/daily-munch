@@ -44,7 +44,7 @@ class LikeUnlikeController extends BaseController
                                 //get total like count
                                 $likeResponse    =             $this->checkLIkeIsLiked($request->post_id, $myId);
                                 // sendResponse
-                                return $this->sendResponse($likeResponse, "Post  unlike successfully!", 200);
+                                return $this->sendResponse($likeResponse, "Unliked", 200);
                                 //delete the liked
                             } else {
                                 $newPost          =           new Post_like();
@@ -65,7 +65,7 @@ class LikeUnlikeController extends BaseController
 
                                     }
                                     $likeResponse    =             $this->checkLIkeIsLiked($request->post_id, $myId);
-                                    return $this->sendResponse($likeResponse, "Post  like successfully!", 200);
+                                    return $this->sendResponse($likeResponse, "Liked", 200);
                                 } else {
                                     return $this->sendResponsewithoutData("Something went wrong,Please try it again.", 400);
                                 }
@@ -78,7 +78,7 @@ class LikeUnlikeController extends BaseController
                             $res            =             Post_like::find($checkLike->id)->delete();
                             $likeResponse    =             $this->checkLIkeIsLiked($request->post_id, $myId);
 
-                            return $this->sendResponse($likeResponse, "Post  unlike successfully!", 200);
+                            return $this->sendResponse($likeResponse, "Unliked", 200);
                             //delete the liked
                         } else {
                             $newPost          =           new Post_like();
@@ -88,7 +88,7 @@ class LikeUnlikeController extends BaseController
                                 $likeResponse    =             $this->checkLIkeIsLiked($request->post_id, $myId);
 
                                 // sendResponse
-                                return $this->sendResponse($likeResponse, "Post  like successfully!", 200);
+                                return $this->sendResponse($likeResponse, "Liked", 200);
                             } else {
                                 return $this->sendResponsewithoutData("Something went wrong,Please try it again.", 400);
                             }

@@ -46,7 +46,7 @@ class PostCommentController extends BaseController
                             $postCommment->user_id  =       $myId;
                             if ($postCommment->save()) {
 
-                                $pushMessage             =    Auth::user()->name  . " comment on your post!";
+                                $pushMessage             =    Auth::user()->name  . " commented on your post!";
                                 #SEND NOTIFICATION
                                 $notifications           =    new Notification();
                                 $notifications->user_id  =    $postType->id;

@@ -60,6 +60,8 @@ class FriendPostController extends BaseController
                                                     // ->where('users.account_type', 1)     //account shoulf be public
                                                     ->where('users.is_hide_friend_activity',1)
                                                     ->where('users.undiscoverable',1)
+                                                    ->where('posts.is_active',1)
+
                                                     ->with(['post_media', 'post_user' => function ($query) {
                                                         // user_id is required here*
                                                         $query->select(['id', 'name', 'username', 'profile']);
