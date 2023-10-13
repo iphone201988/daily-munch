@@ -16,6 +16,7 @@ class AddFeelingBeforeInfo extends Migration
         Schema::table('posts', function (Blueprint $table) {
             //
             $table->string('feeling_before_info')->nullable()->after('feeling_before');
+            
             $table->string('feeling_after_info')->nullable()->after('feeling_after');
         });
     }
