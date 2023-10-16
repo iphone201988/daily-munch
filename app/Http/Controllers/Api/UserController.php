@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Validator;
 use PhpParser\Node\Stmt\Catch_;
 use App\Models\HungerCuesTimes;
+use App\Models\DefaultMealTime;
+use App\Models\MealTimes;
+use Illuminate\Support\Facades\DB;
 
 class UserController extends BaseController
 {
@@ -272,6 +275,106 @@ class UserController extends BaseController
 
 
     #______________  U P D A T E  N O T I F I C A T I O N ____________#
+
+    public function updateMealNotification(Request $request){
+
+        DB::beginTransaction();
+        try {
+
+            $userID         =   Auth::id();
+            /*  U P D A T E   T H E   M E A L   N O T I F I C A T I O N   */ 
+            if(isset($request->mealNotification)){
+
+                MealTimes::where('user_id',$userID)->delete();
+
+                if($request->mealNotification==1){          //insert new timing
+
+                    if(isset($request->mealTiming) && !empty($request->mealTiming)){
+
+                        $mealTimings         =       explode(",",$request->mealTiming);
+
+                        for ($i=0; $i <count($mealTimings) ; $i++) { 
+                            $userMealTime           =   new MealTimes();
+                            $userMealTime->time     =   $mealTimings[$i];
+                            $userMealTime->user_id  =   $userID;
+                            $userMealTime->save();
+                        }
+                    }
+                    else{
+
+                        $defaultMealT           =                       DefaultMealTime::where('is_active',1)->get();
+                        if(isset($defaultMealT) && !empty($defaultMealT)){
+    
+                            foreach ($defaultMealT as $mTime) {
+        
+                                $userMealTime           =   new MealTimes();
+                                $userMealTime->time     =   $mTime->time;
+                                $userMealTime->user_id  =   $userID;
+                                $userMealTime->save();
+                            }
+                        }
+                    }
+                    // update in user table
+                      $userDetail                   =       User::find($userID);
+                      $userDetail->meal_notification=       1;
+                      $userDetail->save();
+                }else{
+
+                    $userDetail                   =       User::find($userID);
+                    $userDetail->meal_notification=       0;
+                    $userDetail->save();
+                }
+                DB::commit();
+            }
+
+            /*  U P D A T E   T H E   M E A L   N O T I F I C A T I O N   */ 
+
+            /*  U P D A T E   T H E   H U N G E R       C U E S     N O T I F I C A T I O N   */ 
+
+            if(isset($request->hunger_cues_notification)){
+
+                if($request->hunger_cues_notification==1){  // for enable notification
+
+                    if($request->hunger_cues_time){     // if time coming update with new time
+
+                        $cuesTime           =          HungerCuesTimes::firstOrNew(['user_id' => $userID]);
+                        $cuesTime->time     =          $request->hunger_cues_time;
+                        $cuesTime->save();
+
+                    }else{                              //set default time
+
+                        $cuesTime           =          HungerCuesTimes::firstOrNew(['user_id' => $userID]);
+                        $cuesTime->time     =          "120";
+                        $cuesTime->save();
+                    }
+
+                    $userDetail                         =       User::find($userID);
+                    $userDetail->hunger_cues_notification=       1;
+                    $userDetail->save();
+
+                }else{  // for disable notification
+
+                    $cuesTime                           =          HungerCuesTimes::where(['user_id' => $userID])->delete();
+                    $userDetail                         =       User::find($userID);
+                    $userDetail->hunger_cues_notification=       0;
+                    $userDetail->save();
+                }
+
+                DB::commit();
+            }
+
+            // update successfully 
+
+            $userDetail                           =               User::with('mealTime')->where('id',$userID)->first();
+            $hungerCuesTime                       =               HungerCuesTimes::where(['user_id'=>$userID,'is_active'=>1])->first();
+            $userDetail['hunger_cues_time']       =               ($hungerCuesTime)?$hungerCuesTime['time']:null;
+            return $this->sendResponse($userDetail, "updated successfully.", 200);
+        } catch (Exception $e) {
+            DB::rollback();
+            return $this->sendError($e->getMessage(), [], 400);
+        }
+    }
+
     
     #______________  U P D A T E  N O T I F I C A T I O N ____________#
 

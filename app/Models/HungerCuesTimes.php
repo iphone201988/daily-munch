@@ -8,4 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 class HungerCuesTimes extends Model
 {
     use HasFactory;
+
+    protected $fillable=['id','user_id'];
 }

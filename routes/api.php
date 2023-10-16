@@ -53,6 +53,10 @@ Route::middleware('auth:api')->controller(UserController::class)->group(function
     Route::get('/getProfile','getProfile');
     Route::get('/getAllUsers','getAllUsers');
     Route::put('/updateAccountSetting','updateAccountSetting');
+    Route::post('/updateMealNotification','updateMealNotification');
+
+
+    
 });
 
 
