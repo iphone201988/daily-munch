@@ -172,20 +172,28 @@ class UserController extends BaseController
                     $user                       =                   User::with('mealTime')->Where(['id' => $request->userid, 'is_active' => 1, 'undiscoverable' => 1])->first();
                 } else {
 
-                    $user                       =                   User::with('mealTime')->Where(['id' => $request->userid, 'is_active' => 1])->first();
+                    $user                           =                   User::with('mealTime')->Where(['id' => $request->userid, 'is_active' => 1])->first();
                 }
 
-                $is_follow                      =                  Follow::where(['user_id' => $myId, 'followed_user_id' => $request->userid])->first();
-                if (isset($is_follow) && !empty($is_follow)) {
-                    $user->is_follow            =               $is_follow->follow_status;
-                } else {
-                    $user->is_follow            =                   0;
+                if(isset($user) && !empty($user)){
+
+                    $is_follow                      =                  Follow::where(['user_id' => $myId, 'followed_user_id' => $request->userid])->first();
+                    
+                    if (isset($is_follow) && !empty($is_follow)) {
+    
+                        $user->is_follow            =               $is_follow->follow_status;
+    
+                    } else {
+    
+                        $user->is_follow            =                   0;
+                    }
+                    // user has hunger_cues_times
+                    $hungerCuesTime                 =                       HungerCuesTimes::where(['user_id'=>$request->userid,'is_active'=>1])->first();
+                    $user->hunger_cues_time         =                       ($hungerCuesTime)?$hungerCuesTime['time']:null;  
                 }
 
-               
-                // user has hunger_cues_times
-                $hungerCuesTime             =                       HungerCuesTimes::where(['user_id'=>$request->userid,'is_active'=>1])->first();
-                $user->hunger_cues_time        =                       ($hungerCuesTime)?$hungerCuesTime['time']:null;  
+
+
                 // $user                    =              User::where('id', $user_id)->first();
                 //get total likes
                 return $this->sendResponse($user, "User Profile!", 200);
