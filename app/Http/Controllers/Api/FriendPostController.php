@@ -169,9 +169,10 @@ class FriendPostController extends BaseController
                 
                    
                     //check is following or not
-            
-                    $is_follow      =       Follow::where('user_id',$myId)->where('followed_user_id',$followerFollowings->followed_user_id)->first();
+            // DB::enableQueryLog(); // Enable query log
+                    $is_follow      =       Follow::where('user_id',$myId)->where('followed_user_id',$followerFollowings->uid)->first();
 
+ //dd(DB::getQueryLog()); // Show results of log
                     if(isset($is_follow) && !empty($is_follow)){
 
                         $followerFollowings->is_follow  =  $is_follow['follow_status']; 
@@ -181,7 +182,7 @@ class FriendPostController extends BaseController
                         $followerFollowings->is_follow  =   0;
                     }
 
-                    $is_following      =       Follow::where('user_id',$followerFollowings->followed_user_id)->where('followed_user_id',$myId)->first();
+                    $is_following      =       Follow::where('user_id',$followerFollowings->uid)->where('followed_user_id',$myId)->first();
                     if(isset($is_following) && !empty($is_following)){
                         $followerFollowings->is_following  =  $is_following['follow_status'];     
                     }else{
