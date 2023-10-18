@@ -32,8 +32,11 @@ class FriendPostController extends BaseController
         $myId                   =       Auth::id();
         if (isset($request->search) && !empty($request->search)) {
             $followerFollowings =       $this->followerFollowings($myId,$request->search,$limit);
+            
             if($followerFollowings['status']==200){
+
                 return response()->json(['message' => $followerFollowings['message'],'followerFollowings' => $followerFollowings['data'] ,'friendsPost'=>null], 200);
+           
             }else{
                 return $this->sendError($followerFollowings['message'], [], 400);
             }
@@ -139,14 +142,14 @@ class FriendPostController extends BaseController
     {
         try {
 
-            // \DB::enableQueryLog(); // Enable query log
+            // DB::enableQueryLog(); // Enable query log
 
             $followerFollowings                 =               Follow::join('users as U', function() {})
                                                                 ->whereRaw('(CASE
                                                                         WHEN user_id = ' . $myId . ' THEN followed_user_id = U.id
                                                                         WHEN followed_user_id = ' . $myId . ' THEN user_id = U.id
                                                                         END )' )
-                                                                ->select('follows.*','U.name','U.username','U.profile')
+                                                                ->select('follows.*','U.name','U.username','U.profile','U.id as uid')
                                                                 ->where(function ($query) use ($myId) {
                                                                     $query->where('user_id', "=",  $myId );
                                                                     $query->orWhere('followed_user_id', "=",  $myId);
@@ -155,8 +158,10 @@ class FriendPostController extends BaseController
                                                                 ->where('follows.follow_status', 1)   // they should be friends not request 
                                                                 ->where('U.is_hide_friend_activity',1)
                                                                 ->where('U.undiscoverable',1)
+                                                                ->groupBy("uid")
+                                                                
                                                                 ->paginate($limit);
-                                                                // dd(\DB::getQueryLog()); // Show results of log
+                                                                //  dd(DB::getQueryLog()); // Show results of log
 
                                                                 $followerFollowings->getCollection()->transform(function ($followerFollowings,$myId) {
                                                               
