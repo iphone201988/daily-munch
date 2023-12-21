@@ -549,7 +549,9 @@ class Post_controller extends BaseController
                 $myId                                =                Auth::id();
                 $getPost                             =                Post::find($postId);
                 if (isset($getPost) && !empty($getPost)) {
+
                     if ($getPost->user_id == $myId) {
+
                         if (isset($request->title)  && !empty($request->title)) {
                             $getPost->title           =                $request->title;
                         }
@@ -576,8 +578,14 @@ class Post_controller extends BaseController
 
                             //check media and delete from post media.
                             if (isset($request->media_ids) && ($request->media_ids)) {
+
                                 $mediaArr             =                 explode(',', $request->media_ids);
+
                                 Post_media::where('post_id', $postId)->whereNotIn('id', $mediaArr)->delete();
+
+                            }else{
+
+                                Post_media::where('post_id', $postId)->delete();
                             }
                             //check media
                             if (isset($request->media) && !empty($request->media)) {
