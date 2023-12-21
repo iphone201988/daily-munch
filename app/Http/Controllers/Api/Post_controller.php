@@ -578,6 +578,9 @@ class Post_controller extends BaseController
                             if (isset($request->media_ids) && ($request->media_ids)) {
                                 $mediaArr             =                 explode(',', $request->media_ids);
                                 Post_media::where('post_id', $postId)->whereNotIn('id', $mediaArr)->delete();
+                            }else{
+
+                                Post_media::where('post_id', $postId)->delete();
                             }
                             //check media
                             if (isset($request->media) && !empty($request->media)) {
