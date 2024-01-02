@@ -55,7 +55,7 @@ class UserController extends BaseController
                 return $this->sendError('api.something_went_wrong', [], 400);
             }
         } catch (Exception $e) {
-            dd($e);
+           
             return $this->sendError($e->getMessage(), [], 400);
         }
     }
@@ -98,7 +98,9 @@ class UserController extends BaseController
             }
 
             if (isset($request->post_comment_permission) && !empty($request->post_comment_permission)) {
+
                 $user->post_comment_permission =          $request->post_comment_permission;
+
             }
 
             if (isset($request->post_like_permission) && !empty($request->post_like_permission)) {
@@ -134,7 +136,20 @@ class UserController extends BaseController
 
                     $user->phone_no     =   $request->phone_no;
                 }
+            }
 
+            if(isset($request->country_code) && !empty($request->country_code)){
+
+                $validation     =   Validator::make($request->all(),['country_code'=>'nullable|digits_between:0,9']);
+
+                if ($validation->fails()) {
+
+                    return $this->sendResponsewithoutData(getErrorAsString($validation->errors()), 400);
+
+                } else {
+
+                    $user->country_code                =   $request->country_code;
+                }
             }
 
             /*  NEW UPDATE ADD ON OCT,2023*/ 
