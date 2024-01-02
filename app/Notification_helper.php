@@ -21,7 +21,11 @@ function IosPush($devicetoken,$message,$type,$data,$mood_icon = '')
     $authProvider = AuthProvider\Certificate::create($options);
     
     
-    $alert = Alert::create()->setTitle('munch-e-munch');
+    // $alert = Alert::create()->setTitle('munch-e-munch');
+
+    $alert = Alert::create()->setTitle('Daily munch');
+
+
     $alert = $alert->setBody($message);
     $alert = $alert->setTitleLocKey($type);
     //	$alert = $alert->type($type);
@@ -122,7 +126,11 @@ function androidPushNotification($token,$message,$section,$data){
     $url        =           "https://fcm.googleapis.com/fcm/send";
     $serverKey  =           'AAAAf3Y7gAI:APA91bGfe3zHvYvhs9E77406BH6bjemJ0HUrj-Ak4SzH1tsY1FYWrj1dtsP7GepNgMg_rH1oF6mdodesqYqpi6SQJbHEdE6-U9a2NB1_BpdgiLvn516UwnY0AzDdi2WdzcYJ-VYeM-1q';
     $data['sound'] =    'default';
-    $data['title'] =    'munch-e-gram';
+    // $data['title'] =    'munch-e-gram';
+    $data['title'] =    'Daily munch';
+
+
+
   
     $arr        = array(
        'registration_ids' => array($token),

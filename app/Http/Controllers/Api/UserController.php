@@ -55,6 +55,7 @@ class UserController extends BaseController
                 return $this->sendError('api.something_went_wrong', [], 400);
             }
         } catch (Exception $e) {
+            dd($e);
             return $this->sendError($e->getMessage(), [], 400);
         }
     }

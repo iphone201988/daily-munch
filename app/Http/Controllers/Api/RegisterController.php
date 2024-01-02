@@ -40,19 +40,20 @@ class RegisterController extends BaseController
 
                 if(isset($request->phone_no) && !empty($request->phone_no)){
         
-                    $validation     =   Validator::make($request->all(),['phone_no' => 'numeric|digits:10|unique:users']);
+                    $validation     =   Validator::make($request->all(),['phone_no' => 'numeric|unique:users','country_code'=>'nullable|digits_between:0,9']);
     
                     if ($validation->fails()) {
     
                         return $this->sendResponsewithoutData(getErrorAsString($validation->errors()), 400);
+
                     } else {
+
                         $user->phone_no     =   $request->phone_no;
-                    }
+                    }   
                 }
-
+              
+                $user->country_code                = ($request->country_code)?$request->country_code:null; 
                  /* add phone no updated on oct11,2023*/ 
-
-
                 $user->email            = $request->email; 
                 $user->password         = Hash::make($request->password);
                 $user->device_type      = $request->device_type;

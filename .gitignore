@@ -3,6 +3,7 @@
 /public/storage
 /storage/*.key
 /vendor
+/vendorOld
 .env
 .env.backup
 .phpunit.result.cache
