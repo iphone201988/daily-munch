@@ -126,7 +126,7 @@ class UserController extends BaseController
             /*  NEW UPDATE ADD ON OCT,2023*/ 
             if(isset($request->phone_no) && !empty($request->phone_no)){
         
-                $validation     =   Validator::make($request->all(),['phone_no' => 'numeric|digits:10|unique:users,phone_no,'.$user_id]);
+                $validation     =   Validator::make($request->all(),['phone_no' => 'numeric|unique:users,phone_no,'.$user_id]);
 
                 if ($validation->fails()) {
 
