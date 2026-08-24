@@ -5,110 +5,127 @@
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <style>
-      @import url('https://fonts.googleapis.com/css?family=Open+Sans');
-* {
-  box-sizing: border-box;
-}
-body {
-  background-color: #fafafa;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-.c-email {
-  width: 40vw;
-  border-radius: 40px;
-  overflow: hidden;
-  box-shadow: 0px 7px 22px 0px rgba(0, 0, 0, .1);
-}
-.c-email__header {
-  background-color: #0fd59f;
-  width: 100%;
-  height: 60px;
-}
-.c-email__header__title {
-  font-size: 23px;
-  font-family: 'Open Sans';
-  height: 60px;
-  line-height: 60px;
-  margin: 0;
-  text-align: center;
-  color: white;
-}
-.c-email__content {
-  width: 100%;
-  height: 300px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  align-items: center;
-  flex-wrap: wrap;
-  background-color: #fff;
-  padding: 15px;
-}
-.c-email__content__text {
-  font-size: 20px;
-  text-align: center;
-  color: #343434;
-  margin-top: 0;
-}
-.c-email__code {
-  display: block;
-  width: 60%;
-  margin: 30px auto;
-  background-color: #ddd;
-  border-radius: 40px;
-  padding: 20px;
-  text-align: center;
-  font-size: 36px;
-  font-family: 'Open Sans';
-  letter-spacing: 10px;
-  box-shadow: 0px 7px 22px 0px rgba(0, 0, 0, .1);
-}
-.c-email__footer {
-  width: 100%;
-  height: 60px;
-  background-color: #fff;
-}
-.text-title {
-  font-family: 'Open Sans';
-}
-.text-center {
-  text-align: center;
-}
-.text-italic {
-  font-style: italic;
-}
-.opacity-30 {
-  opacity: 0.3;
-}
-.mb-0 {
-  margin-bottom: 0;
-}
-    </style>
-
+    <title>Verifcation-code</Verifcation-code></title>
 </head>
+<style>
 
-<body>
-    <div class="c-email">
-        <div class="c-email__header">
-            <h1 class="c-email__header__title">Your reset password Code</h1>
-        </div>
-        <div class="c-email__content">
-            <p class="c-email__content__text text-title">
-              Hello. {{$data['name']}}, this is your password verification code in field:
-            </p>
-            <div class="c-email__code">
-                <span class="c-email__code__text">{{ $data['otp'] }}</span>
-            </div>
-            <p class="c-email__content__text text-italic opacity-30 text-title mb-0">Verification code is valid only for 10 minutes.</p>
-        </div>
-        <div class="c-email__footer"></div>
+      @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&display=swap');
+
+    body{
+
+        font-family: 'Montserrat', sans-serif;
+    }
+    @media only screen and (max-width:767px) {
+
+        table{
+
+            padding: 10px !important;
+        }
+        .mainlogo,.userImage{
+
+            width: 160px !important;
+         
+        }
+    }
+</style>
+<body style="background-color: #fff;">
+    <!--------->
+    <div style="
+        border-radius: 10px;
+        box-shadow: 0px 0px 9px -6px #0274B0;
+        background: #ffff;
+        /* border: 1px solid #e1fff6; */
+        max-width: 800px;
+        width: 100%;
+        margin: 30px auto;">
+        <table width="100%" style="border: 1px solid #fff; padding: 40px 80px;margin:0 auto;border-spacing:0px;">
+            <tbody style="border-spacing:0px;">
+
+            <tr
+            style="text-align:center; width:100%;font-size: 25px;font-family: 'Montserrat';color: #040100; font-weight: 500;line-height: 1.5;   font-weight: 700;">
+                    <td style="display: contents;">Your reset password Code</td>
+                </tr>
+                <!-- <tr
+                    style="height:50px;font-size: 30px;font-family: 'Montserrat';">
+                    <td style="display: contents;">New notifications: 2 updates for you</td>
+                </tr>
+                <tr
+                    style="height:50px;font-size: 22px;font-family: 'Montserrat';">
+                    <td style="display: contents;"> noreply-email-Local Busines</td>
+                </tr> -->
+                <!-- <tbody style="border-spacing:0px; ">
+                <tr style="width: 100%; display: flex;justify-content:center;align-items: center;    margin-bottom: 50px;">
+                    <td style="width: 100%; display: contents;"> <img class="mainlogo" style="width: 160px;;" src="images/Group 2399 ().png" alt="img"></td>
+                </tr>
+            </tbody> -->
+         
+                <!-- <tr
+                    style="text-align: center;font-size: 24px;font-family: 'Montserrat'; height: 80px;font-weight: 600;">
+                    <td>Hi Rozer ,</td>
+                </tr> -->
+                <!-- <tr style="text-align: center;">
+                    <td> <img style="width: 80px; margin: auto; margin:0px;" src="images/email ().png"
+                            alt="img"></td>
+                </tr> -->
+                <!-- <tr
+                    style="text-align: center;font-size: 18px;font-family: 'Montserrat';">
+                    <td>We recently received a request to confirm your email id for your Local Busines account.</td>
+                </tr> -->
+                
+                <!-- <tr
+                style="text-align: center;font-size: 22px;font-family: 'Montserrat'; height: 40px;">
+                <td><button style="color:#fff; width: 200px; border-radius:25px;font-size: 18px;font-family: 'malden-sans';background-color: #ee8fbc; padding: 10px 20px;margin:auto;border: none;">Open Local Busines</button>
+                </td>
+            </tr> -->
+            
+            <tr
+            style="text-align:center; width:100%;font-size: 18px;font-family: 'Montserrat';color: #040100; font-weight: 500;line-height: 1.5;">
+            <td style="padding: 20px 0px 10px;"> Hi, {{$data['name']}}  here is your password verification code.
+       
+        </td>
+        </tr>
+        <!-- <tr
+        style="text-align:center; width:100%;font-size: 18px;font-family: 'Montserrat';">
+        <td style="font-size: 22px; font-weight: 600;">3456</td>
+    </tr> -->
+        <tr
+        style="height:60px;
+        text-align: center;
+        color: #040100;
+        width: 100%;
+        font-size: 35px;
+        font-weight: 700;
+        font-family: 'Montserrat';">
+        <td>{{ $data['otp'] }}</td>
+    </tr>
+    <tr
+        style="    text-align: center;
+        width: 100%;
+        color: #040100;
+        font-size: 14px;
+        font-family: 'Montserrat';
+        font-weight: 400;">
+        <td>Valid for 10 minutes only</td>
+    </tr>
+        <tr
+        style="text-align:center;height: 30px; width:100%;font-size: 16px;font-family: 'Montserrat';">
+       <td> <div style="border:1px solid #040100;"></div></td>
+    </tr>
+        <tr
+        style="    text-align: center;
+        width: 100%;
+      
+        font-size: 14px;
+        color: #040100;
+        font-family: 'Montserrat';
+        font-weight: 400;">
+        <td>Best regards</td>
+    </tr>
+  
+            </tbody>
+         </table>
+
     </div>
-
-
 </body>
 
 </html>
