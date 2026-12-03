@@ -375,6 +375,10 @@ class PostService
 
     private function handleMediaUploads($postId, $mediaFiles, $videoFiles, $thumbnails)
     {
+        if (!function_exists('uploadPostMedia')) {
+            require_once app_path('UploadImage_helper.php');
+        }
+
         if ($mediaFiles) {
             foreach ($mediaFiles as $media) {
                 $media_url = uploadPostMedia($media, 1);
