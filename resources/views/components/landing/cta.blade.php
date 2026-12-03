@@ -13,14 +13,13 @@
     }
 </style>
 
-<section class="cta" id="join">
+<section class="cta" id="download">
     <div class="container">
         <h2 class="cta-title">Ready to dive in?</h2>
-        <p style="margin-bottom: 30px; color: #555;">Create your account today and start sharing.</p>
-        @if (Route::has('register'))
-            <a href="{{ route('register') }}" class="btn" style="font-size: 1.1rem; padding: 15px 40px;">Join Now</a>
-        @else
-            <a href="/register" class="btn" style="font-size: 1.1rem; padding: 15px 40px;">Join Now</a>
-        @endif
+        <p style="margin-bottom: 30px; color: #555;">Download the Munch-a-Gram app on iOS or Android and start sharing.</p>
+        <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 15px;">
+            <a href="#download" class="btn" style="font-size: 1.05rem; padding: 14px 32px;">App Store</a>
+            <a href="#download" class="btn" style="font-size: 1.05rem; padding: 14px 32px;">Google Play</a>
+        </div>
     </div>
 </section>
