@@ -16,3 +16,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::view('/privacy-policy', 'pages.privacy-policy');
+Route::view('/terms-and-conditions', 'pages.terms');
+Route::view('/support', 'pages.support');
