@@ -51,4 +51,9 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
     ];
+
+    public function mealTime()
+    {
+        return $this->hasMany(MealTimes::class, 'user_id', 'id');
+    }
 }

@@ -20,11 +20,7 @@ class NotificationController extends BaseController
     {
         try {
             //code...
-            if(isset($request->limit) && !empty($request->limit)){
-                $limit              =               $request->limit;
-            }else {
-                $limit              =               20;
-            }
+            $limit = min(max((int) $request->input('limit', 20), 1), 50);
             $myId                   =               Auth::id();     
             $notifications         =               Notification::select('notifications.*','u.username','u.name','u.profile')->join('users as u','u.id','=','notifications.by_userid')->where('user_id',$myId)->orderBy('id','desc')->paginate($limit);
 
@@ -35,6 +31,7 @@ class NotificationController extends BaseController
             return $this->sendResponse($notifications, "Notification!", 200);
 
         } catch (Exception $e) {
+            \Illuminate\Support\Facades\Log::error('NotificationController::index failed', ['error' => $e->getMessage()]);
             return $this->sendError($e->getMessage(), [], 400);
         }
     }
