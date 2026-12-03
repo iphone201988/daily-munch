@@ -109,6 +109,10 @@ class BaseController extends Controller
     #____________________________ SEND NOTIFICATION ____________________________________#
     public function sendNotification($notificationsId, $follwedUid, $pushMessage, $notification_type)
     {
+        if (!function_exists('IosPush')) {
+            require_once app_path('Notification_helper.php');
+        }
+
         $getNotification        =    Notification::where('id', $notificationsId)->first();
         $followedUser           =     User::select('device_type', 'name', 'profile', 'device_token')->where('id', $follwedUid)->first();
         if (isset($followedUser) && !empty($followedUser)) {
