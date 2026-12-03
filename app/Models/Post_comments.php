@@ -8,4 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 class Post_comments extends Model
 {
     use HasFactory;
+
+    protected $fillable = [
+        'post_id',
+        'user_id',
+        'comment',
+        'is_active',
+    ];
 }

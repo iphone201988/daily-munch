@@ -14,70 +14,28 @@ use App\Models\Notification;
 
 class FollowUnfollowController extends BaseController
 {
+    protected $followService;
+
+    public function __construct(\App\Services\FollowService $followService)
+    {
+        $this->followService = $followService;
+    }
     // FOLLOW/UNFOLLOW
 
-    public function followUnfollow(Request $request)
+    public function followUnfollow(\App\Http\Requests\Api\FollowUnfollowRequest $request)
     {
         try {
-            $myid               =       Auth::id();
-            $validator          =       Validator::make($request->all(), ['followed_user_id' => 'required']);
-            if ($validator->fails()) {
-                return $this->sendError(getErrorAsString($validator->errors()), [], 400);
-            } else {
-                $follwedUid     =       $request->followed_user_id;
-                $hasFollowed    =       Follow::where(['user_id' => $myid, 'followed_user_id' => $follwedUid])->first();
+            $result = $this->followService->followUnfollow($request->followed_user_id, Auth::id(), Auth::user()->name);
 
-                if (isset($hasFollowed) && !empty($hasFollowed)) {
-
-                    if ($hasFollowed->follow_status == 1) {
-                        $message =       "Unfollow successfully!";
-                    } else {
-                        $message =       "Cancel request successfully!";
-                    }
-                    //Do unfollow or unsend request
-                    if ($hasFollowed->delete()) {
-                        $followData =   array('follow_status' => 0);
-                        return $this->sendResponse($followData, $message, 200);
-                    } else {
-                        return $this->sendResponse(null, "Update unsucessfully!", 200);
-                    }
-                } else {    // do follow or send request
-                    //get user 
-                    $userDetail                  =   User::find($follwedUid);
-                    $Following                   =   new Follow();
-                    $Following->user_id          =   $myid;
-                    $Following->followed_user_id =   $follwedUid;
-                    if ($userDetail->account_type == 2) {  //Means private to send the request
-                        $Following->follow_status =   2;
-                        $follow_message          =    "Follow request has been send!";
-                        $notification_type       =     4;       //follow request
-                        $pushMessage             =    Auth::user()->name . " has send you follow request!";
-                    } else {
-                        $Following->follow_status =   1;
-                        $follow_message          =    "Follow Successfully!";
-                        $pushMessage             =    Auth::user()->name  . " started following you!";
-                        $notification_type       =     3;       //follow
-                    }
-                    if ($Following->save()) {
-                        //get follow detail
-                        $followData              =    Follow::select('follow_status')->where('id', $Following->id)->first();
-                        $notifications           =    new Notification();
-                        $notifications->user_id  =    $follwedUid;
-                        $notifications->by_userid =   $myid;
-                        $notifications->message  =    $pushMessage;
-                        $notifications->notification_type   =   $notification_type;
-                        if ($notifications->save()) {
-                            $this->sendNotification($notifications->id,$request->follower_id, $pushMessage,$notification_type);
-                        }
-
-                        return $this->sendResponse($followData, $follow_message, 200);
-                    } else {
-                        return $this->sendResponse(null, "Not updated!,please try it again!", 400);
-                    }
-                }
+            if ($result['notification_data']) {
+                $nd = $result['notification_data'];
+                $this->sendNotification($nd['id'], $nd['user_id'], $nd['message'], $nd['type']);
             }
-        } catch (Exception $e) {
-            return $this->sendError(getErrorAsString($e->getMessage()), [], 400);
+
+            return $this->sendResponse($result['data'], $result['message'], 200);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('FollowUnfollowController error', ['error' => $e->getMessage()]);
+            return $this->sendError($e->getMessage(), [], 400);
         }
     }
 
@@ -91,68 +49,25 @@ class FollowUnfollowController extends BaseController
     #_____________________________________ G E T      F O L L O W E R S /  F O L L O W I N G S______________________________________#
 
     #____________________________________ A C C E P T        R E J E C T    F R I E N D     R E Q U E S T ______________________________#
-    public function acceptDeclineFollowRequest(Request $request)
+    public function acceptDeclineFollowRequest(\App\Http\Requests\Api\AcceptDeclineFollowRequest $request)
     {
         try {
-            $validator                          =               Validator::make($request->all(), ['follower_id' => 'required', 'notification_id' => 'required', 'is_accept' => 'required']);
-            if ($validator->fails()) {
-                return $this->sendError(getErrorAsString($validator->errors()), [], 400);
-            } else {
-                $myId                           =               Auth::id();
-                $hasRequest                     =               Follow::where(['user_id' => $request->follower_id, 'followed_user_id' => $myId, 'follow_status' => 2])->first();
-                if (isset($hasRequest) && !empty($hasRequest)) {
+            $result = $this->followService->acceptDeclineFollowRequest(
+                $request->follower_id,
+                $request->notification_id,
+                $request->is_accept,
+                Auth::id(),
+                Auth::user()->name
+            );
 
-                    //CHECK ACCEPT OR REJECT
-                    if ($request->is_accept == 1) {                     //accept
-                        $hasRequest->follow_status  =               1;
-                        if ($hasRequest->save()) {
-                            $hasDeleted             =               Notification::find($request->notification_id)->delete();
-                            if ($hasDeleted) {                        // send notification for request accept user
-                                $pushMessage                =       Auth::user()->name  . " accept your follow request!";
-                                $notification_type          =        5;
-                                $newNotification            =        new Notification();
-                                $newNotification->user_id   =        $request->follower_id;
-                                $newNotification->by_userid =        $myId;
-                                $newNotification->message   =        $pushMessage;
-                                $newNotification->notification_type = $notification_type;
-                                if ($newNotification->save()) {
-                                    $this->sendNotification($newNotification->id,$request->follower_id, $pushMessage,$notification_type);
-
-                                    $follower                =    User::where('id', $request->follower_id)->first();
-                                    $pushMessage             =    $follower->name  . " started following you!";
-                                    //send push notification according to type
-                                    $notifications           =    new Notification();
-                                    $notifications->user_id  =    $myId;
-                                    $notifications->by_userid =   $request->follower_id;
-                                    $notifications->message  =    $pushMessage;
-                                    $notifications->notification_type   =   3;
-                                    if ($notifications->save()) {
-                                        $this->sendNotification($newNotification->id,$request->follower_id, $pushMessage,3);
-                                        return $this->sendResponsewithoutData("Follow request accepted!.", 200);
-                                    }
-                                }
-                            }
-                            return $this->sendResponsewithoutData("Not update request!.", 400);
-                        } else {
-                            return $this->sendResponsewithoutData("Not update request!.", 400);
-                        }
-                    } else {                                           // reject and delete the user from follow table
-                        $hasRequest              =               Follow::where(['user_id' => $request->follower_id, 'followed_user_id' => $myId])->delete();
-                        if ($hasRequest) {
-                            $hasDeleted          =               User::find($request->notification_id)->delete();
-                            return $this->sendResponsewithoutData("Follow request has beed rejected!.", 200);
-                        } else {
-                            return $this->sendResponsewithoutData("Request not updated!.", 400);
-                        }
-                    }
-                    //update the request and delete the old notification and send new to follower and following user
-                } else {
-                    return $this->sendResponsewithoutData("Invalid data!.", 400);
-                }
+            foreach ($result['notifications'] as $nd) {
+                $this->sendNotification($nd['id'], $nd['user_id'], $nd['message'], $nd['type']);
             }
-            # code...
-        } catch (Exception $e) {
-            return $this->sendError(getErrorAsString($e->getMessage()), [], 400);
+
+            return $this->sendResponsewithoutData($result['message'], 200);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('FollowUnfollowController error', ['error' => $e->getMessage()]);
+            return $this->sendError($e->getMessage(), [], 400);
         }
     }
     #____________________________________ A C C E P T        R E J E C T    F R I E N D     R E Q U E S T ______________________________#

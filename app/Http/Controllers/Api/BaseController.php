@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use Exception;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use App\Models\Notification;
 
 use mail;
@@ -58,6 +59,18 @@ class BaseController extends Controller
         }
 
         return response()->json($response, $code);
+    }
+
+    protected function handleException(\Throwable $e, string $context = '')
+    {
+        if ($context !== '') {
+            Log::error($context, ['error' => $e->getMessage()]);
+        }
+
+        $code = $e->getCode() == 400 ? 400 : 500;
+        $msg  = $code == 400 ? $e->getMessage() : 'An unexpected error occurred. Please try again.';
+
+        return $this->sendError($msg, [], $code);
     }
 
     function errorStringMessage($messagearr)

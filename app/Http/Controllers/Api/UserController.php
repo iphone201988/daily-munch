@@ -2,240 +2,122 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\User\GetProfileRequest;
+use App\Http\Requests\Api\User\UpdateAccountSettingRequest;
+use App\Http\Requests\Api\User\UpdateProfileRequest;
+use App\Services\UserService;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Api\BaseController;
 use Illuminate\Support\Facades\Auth;
-use App\Models\User;
-use App\Models\Follow;
-use Exception;
-use Illuminate\Support\Facades\Redis;
-use Illuminate\Support\Facades\Validator;
-use PhpParser\Node\Stmt\Catch_;
+use Illuminate\Support\Facades\Log;
 
 class UserController extends BaseController
 {
-    //
+    private const DEFAULT_USERS_LIMIT = 10;
+    private const MAX_USERS_LIMIT     = 50;
 
-    #____________________________ L O G O U T       A P I ______________________________________#
+    private UserService $userService;
+
+    public function __construct(UserService $userService)
+    {
+        $this->userService = $userService;
+    }
+
     public function userLogout(Request $request)
     {
         try {
-            if (Auth::check()) {
-                $token = Auth::user()->token();
-                $token->revoke();
-                return $this->sendResponsewithoutData('User logout successfully!', 200);
-            }
-        } catch (Exception $e) {
-            return $this->sendError($e->getMessage(), [], 400);
+            $this->userService->userLogout();
+
+            return $this->sendResponsewithoutData('User logout successfully!', 200);
+        } catch (\Exception $e) {
+            return $this->handleException($e, 'UserController::userLogout failed');
         }
     }
-    #____________________________ L O G O U T       A P I ______________________________________#
-
-    #_____________________________ D E L E T E     U S E R  ____________________________________#
 
     public function deleteAccount(Request $request)
     {
         try {
             if (Auth::check()) {
-                $myuser_id                  =                Auth::id();
-                $hasDeleted                 =                User::find($myuser_id)->delete();
-                if($hasDeleted){
-                    Auth::user()->token()->revoke();
-                    return $this->sendResponsewithoutData("User Deleted Successfully!", 200);
-                }else{
-                    return $this->sendResponsewithoutData("User not Deleted!", 400);
-                }
-                //udpate is_active status
-            } else {
-                return $this->sendError('api.something_went_wrong', [], 400);
+                $this->userService->deleteAccount(Auth::id());
+
+                return $this->sendResponsewithoutData('User Deleted Successfully!', 200);
             }
-        } catch (Exception $e) {
-            return $this->sendError($e->getMessage(), [], 400);
+
+            return $this->sendError('api.something_went_wrong', [], 400);
+        } catch (\Exception $e) {
+            return $this->handleException($e, 'UserController::deleteAccount failed');
         }
     }
-    #______________________________ D E L E T E    U S E R   ___________________________________#
 
-    #_____________________________ U P D A T E      P R O F I L E  _______________________________#
-    public function updateProfile(Request $request)
+    public function updateProfile(UpdateProfileRequest $request)
     {
         try {
-            $user_id                     =               Auth::id();
-            $user                        =               User::where('id', $user_id)->first();
-            if (isset($request->name) && !empty($request->name)) {
-                $user->name              =               $request->name;
-            }
-            if (isset($request->username) && !empty($request->username)) {
-                // check username is already exist or not
-                $isUsernameExist         =              User::where('username', '=', $request->username)->where('id', '!=', $user_id)->count();
-                if ($isUsernameExist > 0) {
-                    return $this->sendError("Username Already Exist!", [], 400);
-                } else {
-                    $user->username      =              $request->username;
-                }
-            }
-            if (isset($request->biography) && !empty($request->biography)) {
-                $user->biography         =              $request->biography;
-            }
-            if ($request->hasFile('profile')) {
-                $validator               =               Validator::make($request->all(), [
-                    'profile' => 'required|image|mimes:jpeg,png,jpg,gif,svg'
-                ]);
-                if ($validator->fails()) {
-                    return $this->sendError(getErrorAsString($validator->errors()), [], 400);
-                }
-                $image                   =               uploads($request->file('profile'), 'users/profile/');
-                $user->profile           =               $image;
-            }
-            if (isset($request->post_comment_permission) && !empty($request->post_comment_permission)) {
-                $user->post_comment_permission =          $request->post_comment_permission;
-            }
+            $user = $this->userService->updateProfile(
+                Auth::id(),
+                $request->all(),
+                $request->file('profile')
+            );
 
-            if (isset($request->post_like_permission) && !empty($request->post_like_permission)) {
-                $user->post_like_permission =             $request->post_like_permission;
-            }
-            if (isset($request->account_type) && !empty($request->account_type)) {
-                $user->account_type       =                 $request->account_type;
-            }
-
-
-            if (isset($request->is_see_public_post) && !empty($request->is_see_public_post)) {
-                $user->is_see_public_post =                  $request->is_see_public_post;
-            }
-
-            if (isset($request->is_hide_friend_activity) && !empty($request->is_hide_friend_activity)) {
-                $user->is_hide_friend_activity  =           $request->is_hide_friend_activity;
-            }
-
-            if (isset($request->undiscoverable) && !empty($request->undiscoverable)) {
-                $user->undiscoverable           =           $request->undiscoverable;
-            }
-
-            if ($user->save()) {
-                //update profile with 1
-                User::where('id', $user_id)->update(['Is_profile_completed' => 1]);
-            }
-            $user                         =              User::where('id', $user_id)->first();
-            return $this->sendResponse($user, "Profile Updated!", 200);
-        } catch (Exception $e) {
-            return $this->sendError($e->getMessage(), [], 400);
+            return $this->sendResponse($user, 'Profile Updated!', 200);
+        } catch (\Exception $e) {
+            return $this->handleException($e, 'UserController::updateProfile failed');
         }
     }
-    #_____________________________ U P D A T E      P R O F I L E  _______________________________#
 
-
-    #___________________________________  G E T     P R O F I L E  _________________________________#
-    public function getProfile(Request $request)
+    public function getProfile(GetProfileRequest $request)
     {
         try {
-            $validator                          =                     Validator::make($request->all(), ['userid' => 'required']);
-            if ($validator->fails()) {
-                return $this->sendError(getErrorAsString($validator->errors()), [], 400);
-            } else {
-                $myId                           =                    Auth::id();
-                if ($request->userid != $myId) {
-                    $user                       =                   User::Where(['id' => $request->userid, 'is_active' => 1, 'undiscoverable' => 1])->first();
-                } else {
-                    $user                       =                   User::Where(['id' => $request->userid, 'is_active' => 1])->first();
-                }
+            $user = $this->userService->getProfile($request->userid, Auth::id());
 
-                $is_follow                      =                  Follow::where(['user_id' => $myId, 'followed_user_id' => $request->userid])->first();
-                if (isset($is_follow) && !empty($is_follow)) {
-                    $user->is_follow            =               $is_follow->follow_status;
-                } else {
-                    $user->is_follow            =                   0;
-                }
-                //get total likes
-                return $this->sendResponse($user, "User Profile!", 200);
-            }
-        } catch (Exception $e) {
-            return $this->sendError($e->getMessage(), [], 400);
+            return $this->sendResponse($user, 'User Profile!', 200);
+        } catch (\Exception $e) {
+            Log::error('UserController::getProfile failed', ['error' => $e->getMessage()]);
+            $code = $e->getCode() == 404 ? 404 : 500;
+
+            return $this->sendError($e->getMessage(), [], $code);
         }
     }
-    #___________________________________  G E T     P R O F I L E  _________________________________#
 
-
-    #__________________________________ G E T      A L L     U S E R  _________________________________#
     public function getAllUsers(Request $request)
     {
         try {
-            if (isset($request->limit) && !empty($request->limit)) {
-                $limit                      =                   $request->limit;
-            } else {
-                $limit                      =                   10;
-            }
-            $myuser_id                      =                   Auth::id();
-            $users                          =                   User::select("*")->where('is_active', 1)->where('id', '!=', $myuser_id)->whereNotNull('name')
-                ->when($request->has('search'), function ($query) use ($request) {
-                   return $query->where('username', 'LIKE', '%' . $request->search . '%');
-                }, function ($query) {
-                    return  $query->where('account_type', '=', 1);
-                })
+            $limit = min(
+                max((int) $request->input('limit', self::DEFAULT_USERS_LIMIT), 1),
+                self::MAX_USERS_LIMIT
+            );
 
-                // ->when($request->has('search')=="", function ($query) use ($request) {
-                //     $query->where('username', 'LIKE', '%' . $request->search . '%');
-                // })
+            $users = $this->userService->getAllUsers(
+                $limit,
+                $request->input('search'),
+                Auth::id()
+            );
 
-                ->where('undiscoverable', 1)  //users should be discoverable
-                ->paginate($limit);
-
-            $users->getCollection()->transform(function ($users) {
-                $myuser_id              =           Auth::id();
-
-                $is_follow              =           Follow::where(['user_id' => $myuser_id, 'followed_user_id' => $users->id])->first();
-                if (isset($is_follow) && !empty($is_follow)) {
-                    $users->is_follow   =          $is_follow->follow_status;
-                } else {
-                    $users->is_follow   =          0;
-                }
-                return $users;
-            });
-            return $this->sendResponse($users, "User Profile!", 200);
-        } catch (Exception $e) {
-            return $this->sendError($e->getMessage(), [], 400);
+            return $this->sendResponse($users, 'User Profile!', 200);
+        } catch (\Exception $e) {
+            return $this->handleException($e, 'UserController::getAllUsers failed');
         }
     }
-    #__________________________________ G E T      A L L     U S E R  _________________________________#
 
-
-    #________________________________  C H A N G E         A C C C O U N T    S E T T I N G  __________________________________#
-    public function updateAccountSetting(Request $request)
+    public function updateAccountSetting(UpdateAccountSettingRequest $request)
     {
         try {
-            $validator                              =               Validator::make($request->all(), ['is_turn_off_feed' => 'required']);
-            if ($validator->fails()) {
-                return $this->sendError(getErrorAsString($validator->errors()), [], 400);
-            } else {
-                $myId                                     =        Auth::id();
-                if ($request->is_turn_off_feed == 2) {
-                    $userSetting                          =        User::find($myId);
-                    // dd($userSetting);
-                    $userSetting->is_see_public_post      =         2; //2 means not to see the public post
-                    $userSetting->account_type            =         2; //2 means private account
-                    $userSetting->is_hide_friend_activity =         2; //2 means hide firend activity
-                    // $userSetting->undiscoverable          =         2;  //no other can search 
-                    if ($userSetting->save()) {
-                        return response()->json(['status' => 200, 'message' => "Turn off feed successfully!"], 200);
-                    } else {
-                        return response()->json(['status' => 400, 'message' => "Not updated!"], 400);
-                    }
-                } elseif ($request->is_turn_off_feed == 1) {
+            $message = $this->userService->updateAccountSetting($request->is_turn_off_feed, Auth::id());
 
-                    $userSetting                          =        User::find($myId);
-                    $userSetting->undiscoverable          =         2;  //no other can search 
-                    if ($userSetting->save()) {
-                        return response()->json(['status' => 200, 'message' => "Undiscoverable status update successfully!"], 200);
-                    } else {
-                        return response()->json(['status' => 400, 'message' => "Not updated!"], 400);
-                    }
-                }
-            }
-        } catch (Exception $e) {
-            return $this->sendError($e->getMessage(), [], 400);
+            return $this->sendResponsewithoutData($message, 200);
+        } catch (\Exception $e) {
+            Log::error('UserController::updateAccountSetting failed', ['error' => $e->getMessage()]);
+
+            return $this->sendError('Not updated!', [], 400);
         }
     }
-    #________________________________  C H A N G E         A C C C O U N T    S E T T I N G  __________________________________#
 
+    public function updateMealNotification(Request $request)
+    {
+        try {
+            $userDetail = $this->userService->updateMealNotification(Auth::id(), $request->all());
 
-
+            return $this->sendResponse($userDetail, 'updated successfully.', 200);
+        } catch (\Exception $e) {
+            return $this->handleException($e, 'UserController::updateMealNotification failed');
+        }
+    }
 }

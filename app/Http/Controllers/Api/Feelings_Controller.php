@@ -18,6 +18,7 @@ class Feelings_Controller extends BaseController
             return $this->sendResponse($feelings, "Food feelings!.", 200);
 
         }catch(Exception $e){
+            \Illuminate\Support\Facades\Log::error('Feelings_Controller::getFeelings failed', ['error' => $e->getMessage()]);
             return $this->sendError($e->getMessage(), [], 400);
 
         }

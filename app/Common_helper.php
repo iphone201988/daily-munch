@@ -45,17 +45,18 @@ use Carbon\Carbon;
 }
 
 
-function uploads($file,$path)
+function uploads($file, $path)
 {
-    
-    if($file) {
-        $fileName   = time() . $file->getClientOriginalName();
-        Storage::disk('public')->put($path . $fileName, File::get($file));
-        $file_name  = $file->getClientOriginalName();
-        $file_type  = $file->getClientOriginalExtension();
-        return       $path . $fileName;
+    if (!$file) {
+        return null;
     }
-   
+
+    $storedPath = Storage::disk('public')->putFile(trim($path, '/'), $file);
+    if (!$storedPath) {
+        throw new \RuntimeException('Failed to store uploaded file.');
+    }
+
+    return $storedPath;
 }
 
 

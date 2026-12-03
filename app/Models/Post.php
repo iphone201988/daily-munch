@@ -25,6 +25,16 @@ class Post extends Model
         return $this->hasMany(Post_media::class, 'post_id', 'id');
     }
 
+    public function likes()
+    {
+        return $this->hasMany(Post_like::class, 'post_id', 'id');
+    }
+
+    public function comments()
+    {
+        return $this->hasMany(Post_comments::class, 'post_id', 'id');
+    }
+
     // public function before_post(){
     //   return $this->belongsTo(Feeling::class , 'feeling_before','id');
     // }
