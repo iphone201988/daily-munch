@@ -31,9 +31,9 @@
         </div>
         <p>&copy; {{ date('Y') }} Munch-e-grams. All rights reserved.</p>
         <div class="footer-links">
-            <a href="#">Privacy Policy</a>
-            <a href="#">Terms of Service</a>
-            <a href="#">Support</a>
+            <a href="{{ url('/privacy-policy') }}">Privacy Policy</a>
+            <a href="{{ url('/terms-and-conditions') }}">Terms of Service</a>
+            <a href="{{ url('/support') }}">Support</a>
         </div>
     </div>
 </footer>

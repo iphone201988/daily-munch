@@ -64,8 +64,11 @@ class UserService
             }
 
             if ($imageFile) {
-                $oldImagePath = $user->profile;
-                $newImagePath = uploads($imageFile, 'users/profile/');
+                $oldImagePath  = $user->profile;
+                $newImagePath  = Storage::disk('public')->putFile('users/profile', $imageFile);
+                if (!$newImagePath) {
+                    throw new \RuntimeException('Failed to store uploaded file.');
+                }
                 $user->profile = $newImagePath;
             }
 
